@@ -49,3 +49,6 @@ mono_crash.*
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Team task list (shared on WhatsApp, not in the repo)
+Docs/Team_Tasks.md
