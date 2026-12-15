@@ -363,6 +363,11 @@ The Knockout first used a plain grey box as its platform (section 6.9). We repla
 ![Arena in game: the centre emblem (before softening its glow)](Screenshots/64_arena_ingame_emblem.webp)
 ![Arena in game: the fight near the edge](Screenshots/65_arena_ingame_fight.png)
 
+After softening it, the emblem still marks the centre clearly, but the cars on top of it stay visible:
+
+![Softer emblem at the start](Screenshots/67_arena_softer_emblem_start.png)
+![Softer emblem during the fight](Screenshots/66_arena_softer_emblem_fight.png)
+
 Files: `Blender/build_knockout_arena.py` (the script), `Blender/KnockoutArena.blend` (editable model), `Assets/_Project/Resources/Knockout/KnockoutArena.fbx` (used by the game)
 
 ---
