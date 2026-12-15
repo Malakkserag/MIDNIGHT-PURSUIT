@@ -241,6 +241,9 @@ public class SimpleCarController : MonoBehaviour
     /// <summary>Almost no tyre grip for a moment, so a rammed car slides with the hit (Knockout).</summary>
     public void Stun(float seconds) => stunTimer = Mathf.Max(stunTimer, seconds);
 
+    /// <summary>True while the car is sliding from a hit (Knockout AI gives up control then).</summary>
+    public bool IsStunned => stunTimer > 0f;
+
     private float troubleTimer;
 
     private bool CheckGrounded()

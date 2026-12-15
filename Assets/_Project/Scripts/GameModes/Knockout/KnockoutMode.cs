@@ -44,7 +44,19 @@ public class KnockoutMode : MonoBehaviour
         public Color color;
         public bool alive = true;
         public bool isPlayer;
+        public float outAt = -1f;   // seconds after GO when the car fell (-1 = still in)
     }
+
+    [Header("Match timer")]
+    [SerializeField] private float matchLength = 60f;
+    private float fightTime;
+    private bool timeUp;
+
+    /// <summary>Driver names shown on the leaderboard (made up; shuffled each match).</summary>
+    private static readonly string[] DriverNames =
+    {
+        "Blaze", "Nova", "Drift King", "Shadow", "Turbo Tia", "Rocket", "Ghost", "Rook", "Vex", "Luna",
+    };
 
     private readonly List<Fighter> fighters = new List<Fighter>();
     private Fighter player;
@@ -79,7 +91,16 @@ public class KnockoutMode : MonoBehaviour
             player.car.PlayerControlled = true;
             Toast("GO!", new Color(0.25f, 0.9f, 1f));
         }
-        if (phase == Phase.Fight && GameState.IsPlaying) CheckEliminations();
+        if (phase == Phase.Fight && GameState.IsPlaying)
+        {
+            fightTime += Time.deltaTime;
+            CheckEliminations();
+            if (phase == Phase.Fight && fightTime >= matchLength)
+            {
+                timeUp = true;
+                EndMatch();
+            }
+        }
     }
 
     // ---------------------------------------------------------------- setup
@@ -109,8 +130,20 @@ public class KnockoutMode : MonoBehaviour
             else fighters.Add(SpawnRival(playerCar, pos, rot, Rivals[(i - 1) % Rivals.Length]));
         }
 
+        // Give every rival a made-up driver name (shuffled, no repeats).
+        var names = new List<string>(DriverNames);
+        foreach (Fighter f in fighters)
+        {
+            if (f.isPlayer) continue;
+            int k = Random.Range(0, names.Count);
+            f.name = names[k];
+            names.RemoveAt(k);
+        }
+
         phase = Phase.Countdown;
         phaseTime = 0f;
+        fightTime = 0f;
+        timeUp = false;
     }
 
     private static SimpleCarController FindPlayerCar()
@@ -528,28 +561,37 @@ public class KnockoutMode : MonoBehaviour
         {
             if (!f.alive || f.t == null || f.t.position.y > topY - fallOutDepth) continue;
             f.alive = false;
-            int left = AliveCount();
+            f.outAt = fightTime;
             if (f.isPlayer)
             {
-                playerPlace = left + 1;
                 EndMatch();
                 return;
             }
-            Toast($"{f.name} IS OUT!", f.color);
+            Toast($"{f.name.ToUpperInvariant()} IS OUT!", f.color);
             Destroy(f.t.gameObject, 3f); // let it fall out of view first
         }
 
-        if (player.alive && AliveCount() == 1)
-        {
-            playerPlace = 1;
-            EndMatch();
-        }
+        if (player.alive && AliveCount() == 1) EndMatch();
     }
+
+    private readonly List<Fighter> ranking = new List<Fighter>();
 
     private void EndMatch()
     {
         phase = Phase.Over;
         phaseTime = 0f;
+        // Leaderboard order: cars still on the platform first (nearest the centre = safest first),
+        // then the fallen ones, the latest to fall placed highest.
+        ranking.Clear();
+        ranking.AddRange(fighters);
+        ranking.Sort((a, b) =>
+        {
+            if (a.alive != b.alive) return a.alive ? -1 : 1;
+            if (a.alive)
+                return Vector3.Distance(a.t.position, Center).CompareTo(Vector3.Distance(b.t.position, Center));
+            return b.outAt.CompareTo(a.outAt);
+        });
+        playerPlace = ranking.IndexOf(player) + 1;
         GameState.SetBusted(); // freezes the cars and the player's input; the result screen is drawn below
     }
 
@@ -587,6 +629,11 @@ public class KnockoutMode : MonoBehaviour
         // Top centre: title and cars left.
         Outlined(new Rect(0, 14 * s, Screen.width, 50 * s), "KNOCKOUT", mid, new Color(1f, 0.3f, 0.8f), 3f * s);
         Outlined(new Rect(0, 62 * s, Screen.width, 34 * s), $"CARS LEFT: {AliveCount()}", small, Color.white, 2f * s);
+        // Match clock (counts down from 1:00; red and pulsing in the last 10 seconds).
+        float left = Mathf.Max(0f, matchLength - fightTime);
+        bool hurry = phase == Phase.Fight && left <= 10f;
+        Color clock = hurry ? Color.Lerp(new Color(1f, 0.25f, 0.2f), Color.white, Mathf.PingPong(Time.time * 3f, 1f)) : new Color(0.25f, 0.9f, 1f);
+        Outlined(new Rect(0, 96 * s, Screen.width, 50 * s), $"{(int)(left / 60f)}:{left % 60f:00.0}", mid, clock, 3f * s);
 
         if (phase == Phase.Countdown)
         {
@@ -606,16 +653,53 @@ public class KnockoutMode : MonoBehaviour
         GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
         GUI.color = Color.white;
 
-        bool won = playerPlace == 1;
-        float y = Screen.height * 0.22f;
-        big.fontSize = Mathf.RoundToInt(110 * s);
-        Outlined(new Rect(0, y, Screen.width, 130 * s), won ? "YOU WIN!" : "YOU'RE OUT!", big,
-            won ? new Color(0.3f, 1f, 0.45f) : new Color(1f, 0.25f, 0.2f), 5f * s);
-        Outlined(new Rect(0, y + 135 * s, Screen.width, 50 * s), $"Place: {Ordinal(playerPlace)} of {fighters.Count}", mid, Color.white, 2f * s);
+        // Title: lost (fell), won (last car standing) or survived the full minute.
+        string title; Color tc;
+        if (!player.alive) { title = "YOU'RE OUT!"; tc = new Color(1f, 0.25f, 0.2f); }
+        else if (playerPlace == 1 && (!timeUp || AliveCount() == 1)) { title = "YOU WIN!"; tc = new Color(0.3f, 1f, 0.45f); }
+        else { title = "YOU SURVIVED!"; tc = new Color(0.25f, 0.9f, 1f); }
 
-        float bw = 300 * s, bh = 64 * s, cx = Screen.width / 2f;
-        if (GUI.Button(new Rect(cx - bw / 2, y + 220 * s, bw, bh), "PLAY AGAIN", btn)) Click(GameState.Retry);
-        if (GUI.Button(new Rect(cx - bw / 2, y + 220 * s + bh + 16 * s, bw, bh), "MAIN MENU", btn)) Click(GameState.GoToMenu);
+        float cx = Screen.width / 2f, y = Screen.height * 0.08f;
+        big.fontSize = Mathf.RoundToInt(90 * s);
+        Outlined(new Rect(0, y, Screen.width, 110 * s), title, big, tc, 5f * s);
+        Outlined(new Rect(0, y + 105 * s, Screen.width, 40 * s),
+            timeUp ? "TIME UP!" : $"Place: {Ordinal(playerPlace)} of {fighters.Count}", small, Color.white, 2f * s);
+
+        // Leaderboard table.
+        float tw = 620 * s, rowH = 44 * s, tx = cx - tw / 2f, ty = y + 160 * s;
+        GUI.color = new Color(0.03f, 0.02f, 0.07f, 0.85f);
+        GUI.DrawTexture(new Rect(tx, ty, tw, rowH * (ranking.Count + 1) + 12 * s), Texture2D.whiteTexture);
+        GUI.color = Color.white;
+        small.fontSize = Mathf.RoundToInt(24 * s);
+        TextAnchor keep = small.alignment;
+        small.alignment = TextAnchor.MiddleLeft;
+        Outlined(new Rect(tx + 20 * s, ty + 6 * s, 100 * s, rowH), "POS", small, new Color(1f, 0.3f, 0.8f), 1f);
+        Outlined(new Rect(tx + 110 * s, ty + 6 * s, 300 * s, rowH), "DRIVER", small, new Color(1f, 0.3f, 0.8f), 1f);
+        Outlined(new Rect(tx + 420 * s, ty + 6 * s, 200 * s, rowH), "RESULT", small, new Color(1f, 0.3f, 0.8f), 1f);
+        for (int i = 0; i < ranking.Count; i++)
+        {
+            Fighter f = ranking[i];
+            float ry = ty + 6 * s + rowH * (i + 1);
+            if (f.isPlayer)
+            {
+                GUI.color = new Color(0.25f, 0.9f, 1f, 0.18f);
+                GUI.DrawTexture(new Rect(tx + 6 * s, ry + 3 * s, tw - 12 * s, rowH - 6 * s), Texture2D.whiteTexture);
+            }
+            GUI.color = f.isPlayer ? new Color(0.1f, 0.85f, 1f) : f.color;       // colour chip = the car's colour
+            GUI.DrawTexture(new Rect(tx + 82 * s, ry + rowH * 0.3f, 16 * s, rowH * 0.4f), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            Color tcol = f.isPlayer ? new Color(0.4f, 0.95f, 1f) : Color.white;
+            Outlined(new Rect(tx + 20 * s, ry, 60 * s, rowH), Ordinal(i + 1), small, tcol, 1f);
+            Outlined(new Rect(tx + 110 * s, ry, 300 * s, rowH), f.isPlayer ? "YOU" : f.name, small, tcol, 1f);
+            string result = f.alive ? (timeUp ? "SURVIVED" : AliveCount() == 1 ? "WINNER" : "STILL IN") :$"OUT AT {(int)(f.outAt / 60f)}:{f.outAt % 60f:00.0}";
+            Outlined(new Rect(tx + 420 * s, ry, 200 * s, rowH), result, small,
+                f.alive ? new Color(0.3f, 1f, 0.45f) : new Color(1f, 0.45f, 0.4f), 1f);
+        }
+        small.alignment = keep;
+
+        float bw = 280 * s, bh = 56 * s, by = ty + rowH * (ranking.Count + 1) + 30 * s;
+        if (GUI.Button(new Rect(cx - bw - 10 * s, by, bw, bh), "PLAY AGAIN", btn)) Click(GameState.Retry);
+        if (GUI.Button(new Rect(cx + 10 * s, by, bw, bh), "MAIN MENU", btn)) Click(GameState.GoToMenu);
     }
 
     private static void Click(System.Action action)

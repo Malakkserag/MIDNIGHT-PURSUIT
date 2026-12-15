@@ -11,9 +11,9 @@ public class KnockoutAI : MonoBehaviour
     [SerializeField] private float topSpeed = 18f;      // ~65 km/h: fast enough to hurt on a small arena
     [SerializeField] private float accel = 12f;
     [Tooltip("How far ahead (s) the car looks to see if it's about to leave the platform.")]
-    [SerializeField] private float edgeLookAhead = 1.3f;
+    [SerializeField] private float edgeLookAhead = 0.75f;
     [Tooltip("Keep this far (m) inside the platform edge.")]
-    [SerializeField] private float edgeMargin = 6f;
+    [SerializeField] private float edgeMargin = 3f;
 
     public KnockoutMode Mode { get; set; }
 
@@ -52,6 +52,14 @@ public class KnockoutAI : MonoBehaviour
             retargetAt = Time.time + Random.Range(2.5f, 5f);
         }
         if (target == null) { car.SetInput(0f, 0f, true); return; }
+
+        // Just got rammed: like the player, the car has no control for a moment and slides with the
+        // hit (it used to keep braking and steering away from the edge, so only the player ever fell).
+        if (car.IsStunned)
+        {
+            car.SetInput(0f, 0f, false);
+            return;
+        }
 
         Vector3 aim = target.position;
         Rigidbody targetRb = target.GetComponent<Rigidbody>();
