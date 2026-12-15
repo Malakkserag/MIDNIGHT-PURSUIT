@@ -147,6 +147,8 @@ Later we replaced **both** the radar and the camera minimap with a single, bette
 
 **The transformations.** The map is **centred on the player and rotates with them**, so "up" is always the direction the car is facing. Every world point (a road vertex, a police car, a pickup) goes through the same steps: it is converted into the player's **local space** with `InverseTransformPoint`, which is the same kind of transformation as the model-view matrix in OpenGL, then scaled from metres to pixels and moved to the centre of the map. Police cars that are out of range are **clamped** to the rim, so the player still sees which direction they are coming from. A small pink triangle on the rim shows north, and it turns as the player turns.
 
+**A coordinate surprise.** In the first test the minimap appeared at the bottom of the screen instead of the top, and upside down. Inside Unity's OnGUI, the pixel projection set by GL.LoadPixelMatrix has **y = 0 at the top** of the screen (like GUI coordinates), not at the bottom as in classic OpenGL. We fixed it by placing the centre near y = 0 and drawing "ahead of the player" towards -y. The map was also made bigger (19% of the screen height).
+
 **Keeping it fast and round.** Immediate mode sends every vertex every frame, so the map skips road pieces that are far from the player before doing any maths, and only draws triangles that fit completely inside the circle (a cheap circular clip). The road edges fade out towards the rim, and circles are built from many short segments placed around a circle using sine and cosine, because OpenGL has no circle primitive. The material is Unity's built-in `Hidden/Internal-Colored` shader, which supports per-vertex colours and transparency.
 
 The project can also be set to render through the **OpenGLCore** backend (Project Settings → Player → Graphics APIs), so the whole game runs on OpenGL.
@@ -475,9 +477,11 @@ After the first test we made the main-menu buttons bigger (wider and taller, wit
 We considered building a new city for the Chase, but the police and traffic AI are tuned to the existing city's roads and NavMesh, and a new city of the same size would take a very long time. Instead we gave the existing city the game's neon look **without changing the map itself** (`VFX/CityAtmosphere.cs`):
 
 - **Wet roads.** Every asphalt material is replaced at runtime by a copy that is **darker and much smoother**, like a road after rain. A smooth surface reflects its surroundings, so the street lights, headlights and neon signs now appear as reflections on the road (captured by the camera-following reflection probe from section 6.12). The original material files are not changed.
-- **Neon signs.** About 40 glowing signs (words such as MOTEL, DINER, ARCADE, RAMEN) in pink, cyan, violet, orange and green are placed on building walls along the roads. To find good spots, the script picks random points on the road network (the NavMesh), casts a ray sideways at sign height, and accepts the hit only if it is a wall (its surface faces sideways, not up) and not too close to another sign. Each sign is a glowing frame on a dark panel with a 3D word, facing the street, and half of them have a coloured light that tints the wall and the road. A fixed random seed places the signs in the same spots every time.
+- **Neon signs.** About 95 glowing signs (words such as MOTEL, DINER, ARCADE, RAMEN) in pink, cyan, violet, orange and green are placed on building walls along the roads. To find good spots, the script picks random points on the road network (the NavMesh), casts a ray sideways at sign height, and accepts the hit only if it is a wall (its surface faces sideways, not up) and not too close to another sign. Each sign is a glowing frame on a dark panel with a 3D word, facing the street, and one in three has a coloured light that tints the wall and the road. A fixed random seed places the signs in the same spots every time.
 - **Violet fog** in the distance, matching the interface colours, which gives the long streets depth.
 - **Brighter street lights**: the city's own lamps are 60% brighter and reach 20% further (the cars' own lights are left alone).
+
+![The neon city: wet roads, signs and the new minimap](Screenshots/95_neon_city_wet_roads.webp)
 
 ### 6.18 A sunset sky for the Knockout
 

@@ -204,16 +204,15 @@ public class RaceHUD : MonoBehaviour
             bust = Mathf.Max(bust, p.BustProgress);
         if (bust > 0.01f && !PoliceChaseAI.IsBusted)
         {
-            Rect bar = new Rect(Screen.width / 2f - 130, timerBottom + 6, 260, 14);
-            GUI.color = new Color(0f, 0f, 0f, 0.6f);
-            GUI.DrawTexture(bar, Texture2D.whiteTexture);
-            GUI.color = Color.Lerp(new Color(1f, 0.6f, 0f), Color.red, bust);
-            GUI.DrawTexture(new Rect(bar.x, bar.y, bar.width * bust, bar.height), Texture2D.whiteTexture);
-            GUI.color = Color.white;
-            TextAnchor keep = labelStyle.alignment;
-            labelStyle.alignment = TextAnchor.UpperCenter;
-            GUI.Label(new Rect(bar.x, bar.yMax + 4, bar.width, 26), "BUSTING!", labelStyle);
-            labelStyle.alignment = keep;
+            // Neon style: dark violet track with a pink edge, a fill that goes orange → red, a pulsing label.
+            float bs = NeonUI.Scale;
+            Rect bar = new Rect(Screen.width / 2f - 170 * bs, timerBottom + 8 * bs, 340 * bs, 16 * bs);
+            NeonUI.Fill(new Rect(bar.x - 3 * bs, bar.y - 3 * bs, bar.width + 6 * bs, bar.height + 6 * bs), new Color(1f, 0.3f, 0.8f, 0.8f));
+            NeonUI.Fill(bar, new Color(0.06f, 0.03f, 0.12f, 0.95f));
+            NeonUI.Fill(new Rect(bar.x, bar.y, bar.width * bust, bar.height), Color.Lerp(new Color(1f, 0.6f, 0f), new Color(1f, 0.15f, 0.15f), bust));
+            float pulse = Mathf.PingPong(Time.time * 4f, 1f);
+            NeonUI.Outlined(new Rect(0, bar.yMax + 4 * bs, Screen.width, 34 * bs), "BUSTING!", NeonUI.Head(28),
+                Color.Lerp(new Color(1f, 0.25f, 0.2f), Color.white, pulse * 0.6f), 2f);
         }
 
         // Camera view button, bottom-right above the speedometer.

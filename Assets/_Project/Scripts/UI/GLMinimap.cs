@@ -15,12 +15,13 @@ using UnityEngine.AI;
 /// - Police: flashing red/blue blips (GL.QUADS) that stick to the rim when out of range, so you see
 ///   where they're coming from. Pickups: small dots in their colour. The player: a cyan arrow.
 /// - A dark disc with a pink rim, range rings and a rotating "N" marker for north.
-/// Drawing happens in OnGUI's Repaint event with GL.LoadPixelMatrix (2D projection in pixels).
+/// Drawing happens in OnGUI's Repaint event with GL.LoadPixelMatrix (2D projection in pixels). Inside OnGUI that
+/// projection has y = 0 at the TOP of the screen, so "ahead of the player" is drawn towards -y.
 /// RaceHUD adds this component automatically.
 /// </summary>
 public class GLMinimap : MonoBehaviour
 {
-    [Range(0.08f, 0.3f)][SerializeField] private float radiusOfScreen = 0.14f;
+    [Range(0.08f, 0.3f)][SerializeField] private float radiusOfScreen = 0.19f;
     [SerializeField] private float margin = 22f;
     [Tooltip("World distance (m) from the centre to the rim.")]
     [SerializeField] private float range = 220f;
@@ -110,8 +111,9 @@ public class GLMinimap : MonoBehaviour
         CreateMaterial();
 
         float radius = Screen.height * radiusOfScreen;
-        // GL pixel matrix: origin bottom-left, y up. Top-right corner of the screen.
-        Vector2 centre = new Vector2(Screen.width - margin - radius, Screen.height - margin - radius);
+        // Inside OnGUI, GL.LoadPixelMatrix puts y = 0 at the TOP of the screen (like GUI coordinates),
+        // so a small y means near the top. Top-right corner of the screen.
+        Vector2 centre = new Vector2(Screen.width - margin - radius, margin + radius);
         Transform pt = player.transform;
         float scale = radius / range;
         Vector2 playerXZ = new Vector2(pt.position.x, pt.position.z);
@@ -171,7 +173,7 @@ public class GLMinimap : MonoBehaviour
 
         // 4) "N" marker on the rim (rotates with the map), drawn as a small triangle.
         Vector3 northLocal = pt.InverseTransformDirection(Vector3.forward);
-        Vector2 n = new Vector2(northLocal.x, northLocal.z).normalized * (radius - 9f);
+        Vector2 n = new Vector2(northLocal.x, -northLocal.z).normalized * (radius - 9f);
         GL.Begin(GL.TRIANGLES);
         GL.Color(Rim);
         Vector2 tip = centre + n, side = new Vector2(-n.y, n.x).normalized * 6f, back = n.normalized * -10f;
@@ -207,9 +209,9 @@ public class GLMinimap : MonoBehaviour
         // 6) Player arrow at the centre (always points up), with a dark outline.
         GL.Begin(GL.TRIANGLES);
         GL.Color(Color.black);
-        GL.Vertex3(centre.x, centre.y + 13, 0); GL.Vertex3(centre.x - 9, centre.y - 9, 0); GL.Vertex3(centre.x + 9, centre.y - 9, 0);
+        GL.Vertex3(centre.x, centre.y - 13, 0); GL.Vertex3(centre.x - 9, centre.y + 9, 0); GL.Vertex3(centre.x + 9, centre.y + 9, 0);
         GL.Color(new Color(0.15f, 0.9f, 1f));
-        GL.Vertex3(centre.x, centre.y + 10, 0); GL.Vertex3(centre.x - 6.5f, centre.y - 7, 0); GL.Vertex3(centre.x + 6.5f, centre.y - 7, 0);
+        GL.Vertex3(centre.x, centre.y - 10, 0); GL.Vertex3(centre.x - 6.5f, centre.y + 7, 0); GL.Vertex3(centre.x + 6.5f, centre.y + 7, 0);
         GL.End();
 
         GL.PopMatrix();
@@ -219,7 +221,7 @@ public class GLMinimap : MonoBehaviour
     private static Vector2 Map(Transform player, Vector3 world, float scale)
     {
         Vector3 local = player.InverseTransformPoint(world);
-        return new Vector2(local.x, local.z) * scale;
+        return new Vector2(local.x, -local.z) * scale; // screen y grows downwards, so "ahead" is -y
     }
 
     // Angle 0 = up, clockwise (like a compass).

@@ -8,7 +8,7 @@ using UnityEngine.AI;
 /// 1. WET ROADS: every asphalt material is replaced by a copy that is darker and much smoother, like
 ///    asphalt after rain. Smooth surfaces reflect, so the street lights, headlights and neon signs
 ///    show up as reflections on the road (through the camera-following reflection probe in CarShine).
-/// 2. NEON SIGNS: about 40 glowing signs in pink, cyan and violet are placed on building walls along
+/// 2. NEON SIGNS: about 95 glowing signs in pink, cyan and violet are placed on building walls along
 ///    the roads. Spots are found by taking random points on the road network (NavMesh) and casting
 ///    rays sideways to find a wall; each sign faces the street.
 /// 3. FOG: a light violet distance fog that gives the city depth and matches the UI colours.
@@ -18,11 +18,12 @@ using UnityEngine.AI;
 /// </summary>
 public class CityAtmosphere : MonoBehaviour
 {
-    [SerializeField] private int signCount = 40;
+    [SerializeField] private int signCount = 95;
     [SerializeField] private float roadSmoothness = 0.8f;
 
     private static readonly string[] Words =
-        { "MOTEL", "24/7", "BAR", "CLUB", "DINER", "OPEN", "GARAGE", "PIZZA", "HOTEL", "ARCADE", "RAMEN", "NEON", "TATTOO", "CINEMA" };
+        { "MOTEL", "24/7", "BAR", "CLUB", "DINER", "OPEN", "GARAGE", "PIZZA", "HOTEL", "ARCADE", "RAMEN", "NEON", "TATTOO", "CINEMA",
+          "SUSHI", "LIQUOR", "CAFE", "KARAOKE", "GYM", "PHARMACY", "BURGERS", "NOODLES", "DANCE", "TAXI", "VINYL", "PAWN", "LAUNDRY", "GAMES" };
     private static readonly Color[] Neon =
     {
         new Color(1f, 0.25f, 0.8f), new Color(0.15f, 0.9f, 1f), new Color(0.65f, 0.3f, 1f),
@@ -89,12 +90,12 @@ public class CityAtmosphere : MonoBehaviour
             if (!Physics.Raycast(road + Vector3.up * height, dir, out RaycastHit hit, 28f)) continue;
             if (hit.rigidbody != null || Mathf.Abs(hit.normal.y) > 0.2f || hit.distance < 5f) continue; // a wall, not a car or a roof
             bool tooClose = false;
-            foreach (Vector3 p in placed) if ((p - hit.point).sqrMagnitude < 30f * 30f) { tooClose = true; break; }
+            foreach (Vector3 p in placed) if ((p - hit.point).sqrMagnitude < 17f * 17f) { tooClose = true; break; }
             if (tooClose) continue;
 
             placed.Add(hit.point);
             Color c = Neon[rng.Next(Neon.Length)];
-            BuildSign(root, hit.point + hit.normal * 0.15f, hit.normal, Words[rng.Next(Words.Length)], c, placed.Count % 2 == 0);
+            BuildSign(root, hit.point + hit.normal * 0.15f, hit.normal, Words[rng.Next(Words.Length)], c, placed.Count % 3 == 0); // a light on every third sign (lights are expensive)
         }
     }
 
@@ -158,7 +159,7 @@ public class CityAtmosphere : MonoBehaviour
         Bar(new Vector3(w / 2f, 0f, -0.02f), new Vector3(t, h, t));
         Bar(new Vector3(-w / 2f, 0f, -0.02f), new Vector3(t, h, t));
 
-        if (withLight) // half the signs light up the wall and street around them
+        if (withLight) // a third of the signs light up the wall and street around them
         {
             var l = new GameObject("Light").AddComponent<Light>();
             l.transform.SetParent(sign, false);
