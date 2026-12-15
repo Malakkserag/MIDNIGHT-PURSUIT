@@ -440,6 +440,15 @@ The final result in the game: the sunset sky with clouds, the low sun, the neon 
 
 ![Knockout at sunset: the new cars](Screenshots/74_knockout_sunset_cars.webp)
 ![Knockout at sunset: the fight](Screenshots/75_knockout_sunset_fight.png)
+**Second version of the sky.** In the game, two things still looked weak: below the horizon there was only a **flat pink band**, and the top of the sky looked hot pink instead of deep blue, because the brightness setting washed it out. We improved the painter:
+
+- a **six-colour gradient** with a darker top (night blue, indigo, magenta, coral, orange, yellow), so the sky keeps its depth after the brightness boost;
+- **fBm clouds** (fractal Brownian motion): several layers of Perlin noise added together, each twice as detailed and half as strong, which gives natural, wispy shapes instead of flat stripes. The cloud edges facing the sun get a bright rim;
+- a **sea of clouds below the horizon**: the noise is sampled on a flat plane under the viewer, by dividing each direction by how far it points downwards. This gives correct **perspective**, so the cloud puffs get smaller and closer together towards the horizon, like looking down from a plane. Puff tops are lit orange on the sun's side and pink-violet on the other, the gaps between them are deep shadow, and far away they melt into the glowing horizon haze;
+- a **smaller sun**, so the bloom effect no longer turns it into a large white blob;
+- **double the resolution** (2048 × 1024) for sharper clouds.
+
+![Second sunset sky: gradient, fBm clouds and a sea of clouds below](Screenshots/76_sunset_sky_v2_cloud_sea.png)
 
 ---
 

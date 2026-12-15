@@ -243,44 +243,45 @@ public class KnockoutMode : MonoBehaviour
 
     /// <summary>
     /// Paints a sunset into an equirectangular (360° x 180°) texture for the Panoramic skybox.
-    /// Each pixel's row is its elevation angle and its column its compass direction. The colour comes
-    /// from a vertical gradient (deep violet high up → magenta → orange → hot yellow at the horizon),
-    /// plus a glow and a disc around the sun's direction, plus soft horizontal cloud bands made from
-    /// Perlin noise that are lit orange on the sun's side and purple on the other side.
+    /// Each pixel's row is its elevation angle and its column its compass direction.
+    /// ABOVE the horizon: a six-colour gradient (night blue → indigo → magenta → coral → orange →
+    /// yellow), wispy clouds made from fBm noise (several octaves of Perlin noise added together),
+    /// lit orange on the sun's side and violet on the other side, and the sun (a soft glow + a disc).
+    /// BELOW the horizon: a sea of clouds seen from above. Noise is sampled on a flat plane under the
+    /// viewer (direction / -elevation), so the cloud puffs shrink towards the horizon like real
+    /// perspective; the puff tops are lit by the sun and the gaps between them are deep plum shadow.
     /// </summary>
     private static Texture2D SunsetSkyTexture()
     {
-        const int W = 1024, H = 512;
+        const int W = 2048, H = 1024;
         var tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapModeU = TextureWrapMode.Repeat, wrapModeV = TextureWrapMode.Clamp };
         var px = new Color[W * H];
         Vector3 sunDir = -(Quaternion.Euler(8f, -35f, 0f) * Vector3.forward); // where the sun light comes from
 
         Color[] stops = {
-            new Color(0.06f, 0.03f, 0.16f),  // straight up: deep violet
-            new Color(0.25f, 0.08f, 0.38f),  // purple
-            new Color(0.75f, 0.2f, 0.45f),   // magenta
-            new Color(1.0f, 0.45f, 0.25f),   // orange
-            new Color(1.0f, 0.78f, 0.4f),    // horizon: hot yellow
+            new Color(0.04f, 0.06f, 0.2f),   // straight up: night blue
+            new Color(0.17f, 0.1f, 0.38f),   // indigo
+            new Color(0.55f, 0.18f, 0.48f),  // magenta
+            new Color(0.95f, 0.38f, 0.38f),  // coral
+            new Color(1.0f, 0.58f, 0.28f),   // orange
+            new Color(1.0f, 0.82f, 0.48f),   // horizon: yellow
         };
-        float[] at = { 1f, 0.55f, 0.28f, 0.1f, 0f }; // sin(elevation) where each colour sits
+        float[] at = { 1f, 0.62f, 0.34f, 0.16f, 0.06f, 0f }; // sin(elevation) where each colour sits
 
         for (int y = 0; y < H; y++)
         {
             float elev = (y / (float)(H - 1) - 0.5f) * Mathf.PI; // -90° .. +90°
-            float s = Mathf.Sin(elev);
+            float s = Mathf.Sin(elev), cosE = Mathf.Cos(elev);
             for (int x = 0; x < W; x++)
             {
                 float az = (x / (float)W) * Mathf.PI * 2f;
-                Vector3 dir = new Vector3(Mathf.Sin(az) * Mathf.Cos(elev), s, Mathf.Cos(az) * Mathf.Cos(elev));
+                Vector3 dir = new Vector3(Mathf.Sin(az) * cosE, s, Mathf.Cos(az) * cosE);
+                float d = Vector3.Dot(dir, sunDir);
+                float sunSide = Mathf.Clamp01(d * 0.5f + 0.5f);
                 Color c;
-                if (s < 0f)
+                if (s >= 0f)
                 {
-                    // Below the horizon: a dark haze that fades into the city glow far below.
-                    c = Color.Lerp(new Color(0.5f, 0.2f, 0.26f), new Color(0.07f, 0.03f, 0.08f), Mathf.Pow(-s, 0.5f));
-                }
-                else
-                {
-                    c = stops[4];
+                    c = stops[stops.Length - 1];
                     for (int i = at.Length - 1; i > 0; i--)
                         if (s <= at[i - 1] && s >= at[i])
                         {
@@ -288,18 +289,37 @@ public class KnockoutMode : MonoBehaviour
                             c = Color.Lerp(stops[i], stops[i - 1], Mathf.SmoothStep(0f, 1f, t));
                             break;
                         }
-                    // Clouds: stretched Perlin noise in thin bands just above the horizon.
-                    float band = Mathf.Exp(-Mathf.Pow((s - 0.12f) / 0.07f, 2f)) + 0.6f * Mathf.Exp(-Mathf.Pow((s - 0.3f) / 0.05f, 2f));
-                    float n = Mathf.PerlinNoise(az * 3f, s * 40f) * Mathf.PerlinNoise(az * 9f + 7f, s * 90f);
-                    float cloud = Mathf.Clamp01((n - 0.18f) * 3.5f) * band;
-                    float sunSide = Mathf.Clamp01(Vector3.Dot(dir, sunDir) * 0.5f + 0.5f);
-                    Color cloudCol = Color.Lerp(new Color(0.35f, 0.12f, 0.35f), new Color(1f, 0.55f, 0.3f), sunSide);
-                    c = Color.Lerp(c, cloudCol, cloud * 0.8f);
+                    // The sky near the sun is warmer and brighter.
+                    c = Color.Lerp(c, new Color(1f, 0.6f, 0.35f), Mathf.Pow(Mathf.Max(0f, d), 6f) * 0.35f * (1f - s));
+
+                    // Wispy clouds: fBm stretched sideways, strongest in a band above the horizon.
+                    float band = Mathf.Exp(-Mathf.Pow((s - 0.14f) / 0.1f, 2f)) + 0.5f * Mathf.Exp(-Mathf.Pow((s - 0.38f) / 0.08f, 2f));
+                    float n = Fbm(az * 5f, s * 26f, 5);
+                    float cloud = Mathf.Clamp01((n - 0.48f) * 3.2f) * band;
+                    Color lit = Color.Lerp(new Color(0.42f, 0.18f, 0.45f), new Color(1f, 0.62f, 0.38f), Mathf.Pow(sunSide, 1.5f));
+                    Color shade = Color.Lerp(new Color(0.22f, 0.08f, 0.28f), new Color(0.75f, 0.32f, 0.35f), sunSide);
+                    float rim = Mathf.Clamp01((n - 0.55f) * 6f);
+                    c = Color.Lerp(c, Color.Lerp(shade, lit, rim), cloud * 0.85f);
                 }
-                // Sun: a wide warm glow plus a bright disc.
-                float d = Vector3.Dot(dir, sunDir);
-                c += new Color(1f, 0.6f, 0.3f) * Mathf.Pow(Mathf.Max(0f, d), 64f) * 0.9f;
-                c += new Color(1f, 0.8f, 0.5f) * Mathf.Pow(Mathf.Max(0f, d), 900f) * 3f;
+                else
+                {
+                    // Sea of clouds: noise on a plane below us, seen in perspective.
+                    float depth = Mathf.Max(0.02f, -s);
+                    float u = dir.x / depth * 0.35f, v = dir.z / depth * 0.35f;
+                    float n = Fbm(u + 50f, v + 50f, 5);
+                    float tops = Mathf.Clamp01((n - 0.42f) * 2.5f);
+                    Color lit = Color.Lerp(new Color(0.55f, 0.25f, 0.45f), new Color(1f, 0.6f, 0.4f), Mathf.Pow(sunSide, 1.3f));
+                    Color gap = new Color(0.12f, 0.05f, 0.14f);
+                    c = Color.Lerp(gap, lit, tops);
+                    // Haze: far away (near the horizon) the clouds melt into the glowing horizon colour.
+                    float haze = Mathf.Pow(1f - depth, 6f);
+                    c = Color.Lerp(c, Color.Lerp(new Color(0.75f, 0.35f, 0.4f), stops[stops.Length - 1], sunSide * sunSide), haze);
+                    // Straight down: darker, deep under the arena.
+                    c *= Mathf.Lerp(1f, 0.5f, Mathf.Pow(depth, 2f));
+                }
+                // Sun: a soft halo plus a small disc (kept modest so bloom doesn't turn it into a white blob).
+                c += new Color(1f, 0.55f, 0.3f) * Mathf.Pow(Mathf.Max(0f, d), 120f) * 0.6f;
+                c += new Color(1f, 0.85f, 0.6f) * Mathf.Pow(Mathf.Max(0f, d), 2500f) * 1.4f;
                 c.a = 1f;
                 px[y * W + x] = c;
             }
@@ -307,6 +327,21 @@ public class KnockoutMode : MonoBehaviour
         tex.SetPixels(px);
         tex.Apply();
         return tex;
+    }
+
+    /// <summary>Fractal Brownian motion: several layers of Perlin noise, each twice as detailed and half as strong.</summary>
+    private static float Fbm(float x, float y, int octaves)
+    {
+        float sum = 0f, amp = 0.5f, norm = 0f;
+        for (int i = 0; i < octaves; i++)
+        {
+            sum += Mathf.PerlinNoise(x, y) * amp;
+            norm += amp;
+            x = x * 2.03f + 17.1f;
+            y = y * 2.03f + 31.7f;
+            amp *= 0.5f;
+        }
+        return sum / norm;
     }
 
     /// <summary>
