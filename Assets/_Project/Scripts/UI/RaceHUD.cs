@@ -184,7 +184,14 @@ public class RaceHUD : MonoBehaviour
         if (GameState.Current == GameState.State.Menu) return;
 
         float kmh = playerCar != null ? Mathf.Abs(playerCar.ForwardSpeed) * 3.6f : 0f;
-        GUI.Label(new Rect(Screen.width - 320, Screen.height - 90, 300, 70), $"{kmh:0} km/h", speedStyle);
+        // Speedometer in the neon style: big number, small cyan unit, and a thin bar that fills with speed.
+        float us = NeonUI.Scale;
+        Rect sp = new Rect(Screen.width - 330 * us, Screen.height - 110 * us, 300 * us, 80 * us);
+        NeonUI.Outlined(new Rect(sp.x, sp.y, sp.width - 80 * us, sp.height), $"{kmh:0}", NeonUI.Head(72, TextAnchor.LowerRight), Color.white, 3f);
+        NeonUI.Outlined(new Rect(sp.xMax - 74 * us, sp.y, 74 * us, sp.height - 8 * us), "KM/H", NeonUI.Head(22, TextAnchor.LowerLeft), NeonUI.Cyan, 1.5f);
+        float speed01 = Mathf.Clamp01(kmh / 260f);
+        NeonUI.Fill(new Rect(sp.x + 60 * us, sp.yMax + 4 * us, sp.width - 60 * us, 5 * us), new Color(1f, 1f, 1f, 0.15f));
+        NeonUI.Fill(new Rect(sp.x + 60 * us, sp.yMax + 4 * us, (sp.width - 60 * us) * speed01, 5 * us), Color.Lerp(NeonUI.Cyan, NeonUI.Pink, speed01));
         if (KnockoutMode.Active) return; // Knockout draws its own HUD (no escape timer / busting)
         float timerBottom = DrawEscapeTimer();
 

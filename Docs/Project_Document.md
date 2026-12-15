@@ -438,7 +438,22 @@ Problems found by rendering test images before going into Unity, and fixed: whee
 
 **A full-screen results screen.** The first leaderboard was a small table over the game, which looked plain. It became a full-screen results screen: a dark violet-to-black gradient backdrop with thin pink and cyan neon lines; a large title that shrinks into place; a **podium** for the top three, with gold, silver and bronze cards of different heights (first place tallest, in the middle), each showing the place, the car's colour, the driver's name and the result; and bars for the other places, each with a stripe in the car's colour. The player's entry has a pulsing cyan glow wherever it is. The title, the podium cards, the bars and the buttons appear **one after another** with an ease-out animation, a curve that moves quickly at first and slows down at the end, which feels smooth. The buttons were restyled too: a yellow PLAY AGAIN and a dark violet MAIN MENU.
 
-### 6.16 A sunset sky for the Knockout
+![Full-screen results with the podium](Screenshots/87_results_screen_podium.png)
+
+### 6.16 One neon style for the whole game
+
+The new Knockout results screen looked so much better than the rest of the interface that we rebuilt **every screen** in the same style. All the shared pieces live in one helper class, UI/NeonUI.cs, so every screen looks consistent:
+
+- **Colours:** neon pink and cyan for accents, yellow for the main action, gold for records, red for failure, green for success.
+- **Typography:** the Impact headline font for titles, buttons and numbers, always with a dark outline so it reads over any background.
+- **Backdrop:** a violet-to-black gradient with a pink neon line at the top and a cyan one at the bottom. The start menu uses a lighter version so the city flying past stays visible.
+- **Cards:** dark violet panels with a coloured top edge (and optionally a colour bar at the bottom), and a pulsing glow for whatever is highlighted.
+- **Buttons:** a yellow primary button and dark violet secondary buttons, with a glow when the mouse is over them.
+- **Animation:** every screen remembers when it opened. Titles shrink into place while fading in, and buttons, cards and list rows slide and fade in one after another (a small delay each), all using the same **ease-out** curve. The timing uses unscaled time, so the pause menu animates even though the game itself is frozen.
+
+Screens rebuilt in this style: the **start menu**, the **mode select** cards (each mode's colour on its edges, glowing on hover), **How to Play**, **Options** (pink tabs, pink-to-cyan sliders), the **pause menu** (a side panel that slides in from the right), the Chase's **BUSTED** screen (a card with the escape time in large cyan numbers and a pulsing gold "NEW RECORD!"), and the **speedometer** (a big number with a small cyan "KM/H" and a bar that fills from cyan to pink as speed rises).
+
+### 6.17 A sunset sky for the Knockout
 
 The Chase keeps its midnight sky, but the Knockout, high above the city, is fought at **sunset**.
 
