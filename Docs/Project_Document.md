@@ -10,7 +10,7 @@
 
 The game is planned to have several **modes** that share the same city and the same driving: the original **Chase** mode, a **Knockout** mode (both finished), a **Race** mode and a **You Are the Police** mode. Players choose a mode from a menu when the game starts.
 
-We chose a driving game because it uses many parts of computer graphics at once: 3D models and transformations, cameras and projections, lighting at night, physics, particles, and drawing with low-level graphics calls (the OpenGL radar, section 3).
+We chose a driving game because it uses many parts of computer graphics at once: 3D models and transformations, cameras and projections, lighting at night, physics, particles, and drawing with low-level graphics calls (the OpenGL minimap, section 3).
 
 | | |
 |---|---|
@@ -123,25 +123,33 @@ The **best escape time** is saved with Unity's `PlayerPrefs`, so it stays even a
 
 ## 3. OpenGL in the project
 
-Our course requires OpenGL. Unity normally hides the graphics API from the programmer and draws everything through its own systems. However, it also exposes a low-level **`GL` class** that works like classic OpenGL **immediate mode**: you choose a primitive type (triangles, lines, quads), then send vertices one by one, each with a colour. We used it to draw the **police radar** (top-left of the HUD) completely by hand, with no images and no UI system:
+Our course requires OpenGL. Unity normally hides the graphics API from the programmer and draws everything through its own systems. However, it also exposes a low-level **`GL` class** that works like classic OpenGL **immediate mode**: you choose a primitive type (triangles, lines, quads), then send vertices one by one, each with a colour.
+
+### 3.1 First version: the police radar
+
+Our first OpenGL feature was a **police radar** in the corner of the HUD, drawn entirely by hand with no images and no UI system: a background disc built from triangles, range rings and a cross-hair made of lines, a rotating "sweep beam" whose transparency faded behind it, and flashing red and blue quads for the police cars. Next to it, a separate minimap showed the city using a second camera rendering into a texture.
+
+![GL radar](Screenshots/26_gl_radar_hud.webp)
+
+### 3.2 Final version: one neon minimap drawn with OpenGL
+
+Later we replaced **both** the radar and the camera minimap with a single, better **minimap drawn completely with OpenGL** (`UI/GLMinimap.cs`), in the top-right corner, in the game's neon style. It shows the real road network, the police, the pickups and the player:
 
 | OpenGL-style call | Used for |
 |---|---|
 | `GL.PushMatrix()` / `GL.LoadPixelMatrix()` / `GL.PopMatrix()` | Switch to a 2D projection in screen pixels for the HUD, then restore the previous matrix |
-| `GL.Begin(GL.TRIANGLES)` | The background disc (built as a triangle fan) and the rotating **sweep beam**, whose alpha fades out behind it |
-| `GL.Begin(GL.LINES)` | The range rings and the cross-hair |
-| `GL.Begin(GL.QUADS)` | The police blips, flashing red and blue |
+| `GL.Begin(GL.TRIANGLES)` | The dark background disc (a triangle fan), the **roads** (filled triangles), the north marker and the player arrow |
+| `GL.Begin(GL.LINES)` | The **road edges** (glowing cyan outlines), the range ring and the pink rim |
+| `GL.Begin(GL.QUADS)` | The police blips (flashing red and blue) and the pickups (coloured by type) |
 | `GL.Color` / `GL.Vertex3` | The colour and position of every vertex |
 
-**How the radar works:** the radar is **centred on the player and rotates with them**, so "up" on the radar is always the direction the car is facing. For each police car, we take its world position and convert it into the player's **local space** with `InverseTransformPoint`. This is the same kind of transformation as the model-view matrix in OpenGL: it tells us where the police car is *relative to* the player (in front, behind, left or right). We then scale that position down to the radar's radius. If a police car is out of range, its blip is **clamped** to the edge of the radar, so you still see which direction it's coming from.
+**Where the roads come from.** The police already drive on a **NavMesh**, a mesh of triangles covering every drivable road (section 2.4). `NavMesh.CalculateTriangulation()` returns all of those triangles, so the minimap draws the *actual* roads, not a picture of them. The road **outline** is found with a classic mesh technique: an edge shared by two triangles is inside the road, while an edge that belongs to **only one** triangle is on the road's border. We count how many triangles use each edge, and draw the ones used once as neon lines. Because the triangulation can repeat vertices at the same position, vertices are first matched by their rounded position.
 
-Circles in OpenGL are not a built-in shape, so the disc and the rings are made from many short segments placed around a circle using sine and cosine. The material is Unity's built-in `Hidden/Internal-Colored` shader, which supports per-vertex colours and alpha blending (needed for the fading sweep beam).
+**The transformations.** The map is **centred on the player and rotates with them**, so "up" is always the direction the car is facing. Every world point (a road vertex, a police car, a pickup) goes through the same steps: it is converted into the player's **local space** with `InverseTransformPoint`, which is the same kind of transformation as the model-view matrix in OpenGL, then scaled from metres to pixels and moved to the centre of the map. Police cars that are out of range are **clamped** to the rim, so the player still sees which direction they are coming from. A small pink triangle on the rim shows north, and it turns as the player turns.
 
-Source: `Assets/_Project/Scripts/UI/GLRadar.cs`
+**Keeping it fast and round.** Immediate mode sends every vertex every frame, so the map skips road pieces that are far from the player before doing any maths, and only draws triangles that fit completely inside the circle (a cheap circular clip). The road edges fade out towards the rim, and circles are built from many short segments placed around a circle using sine and cosine, because OpenGL has no circle primitive. The material is Unity's built-in `Hidden/Internal-Colored` shader, which supports per-vertex colours and transparency.
 
 The project can also be set to render through the **OpenGLCore** backend (Project Settings → Player → Graphics APIs), so the whole game runs on OpenGL.
-
-![GL radar](Screenshots/26_gl_radar_hud.webp)
 
 ---
 
@@ -462,7 +470,16 @@ After the first test we made the main-menu buttons bigger (wider and taller, wit
 ![Options: controls](Screenshots/93_neon_options_controls.webp)
 ![The new speedometer in the Chase](Screenshots/94_neon_speedometer.webp)
 
-### 6.17 A sunset sky for the Knockout
+### 6.17 A neon city for the Chase
+
+We considered building a new city for the Chase, but the police and traffic AI are tuned to the existing city's roads and NavMesh, and a new city of the same size would take a very long time. Instead we gave the existing city the game's neon look **without changing the map itself** (`VFX/CityAtmosphere.cs`):
+
+- **Wet roads.** Every asphalt material is replaced at runtime by a copy that is **darker and much smoother**, like a road after rain. A smooth surface reflects its surroundings, so the street lights, headlights and neon signs now appear as reflections on the road (captured by the camera-following reflection probe from section 6.12). The original material files are not changed.
+- **Neon signs.** About 40 glowing signs (words such as MOTEL, DINER, ARCADE, RAMEN) in pink, cyan, violet, orange and green are placed on building walls along the roads. To find good spots, the script picks random points on the road network (the NavMesh), casts a ray sideways at sign height, and accepts the hit only if it is a wall (its surface faces sideways, not up) and not too close to another sign. Each sign is a glowing frame on a dark panel with a 3D word, facing the street, and half of them have a coloured light that tints the wall and the road. A fixed random seed places the signs in the same spots every time.
+- **Violet fog** in the distance, matching the interface colours, which gives the long streets depth.
+- **Brighter street lights**: the city's own lamps are 60% brighter and reach 20% further (the cars' own lights are left alone).
+
+### 6.18 A sunset sky for the Knockout
 
 The Chase keeps its midnight sky, but the Knockout, high above the city, is fought at **sunset**.
 
@@ -530,14 +547,14 @@ All game code is in `Assets/_Project/Scripts/`, grouped into folders by what it 
 | `Car/` | `SimpleCarController`, `ChaseCamera` | Car physics (throttle, steering, grip, downforce, nitro, acceleration curve, auto-recover), camera views |
 | `AI/` | `PoliceChaseAI`, `PoliceSpawner`, `TrafficCar`, `TrafficManager` | Police pathfinding, ramming and busting, interceptors and the warning, civilian traffic |
 | `Audio/` | `ProcAudio`, `AudioManager`, `CarAudio` | Generated sounds, listener and volume, each car's engine/siren/crash sounds |
-| `VFX/` | `Sparks`, `CarShine` | Crash sparks, glossy car paint with realtime reflections |
+| `VFX/` | `Sparks`, `CarShine`, `CityAtmosphere` | Crash sparks, glossy car paint with realtime reflections, wet roads, neon signs and fog |
 | `Gameplay/` | `Pickup`, `PickupSpawner` | Power-ups and on-screen messages |
-| `UI/` | `RaceHUD`, `MainMenu`, `GLRadar`, `Minimap` | HUD, menus/options/mode select, OpenGL radar, minimap |
+| `UI/` | `RaceHUD`, `MainMenu`, `NeonUI`, `GLMinimap` | HUD, menus/options/mode select, shared neon UI style, OpenGL minimap |
 | `Core/` | `GameState`, `GameSettings`, `GameModes`, `SceneBrightness` | Game flow (Menu → Playing ⇄ Paused → Busted), saved settings, list of game modes, brightness and post-processing |
 | `GameModes/Knockout/` | `KnockoutMode`, `KnockoutAI`, `KnockoutBumper` | Knockout arena, countdown, eliminations and result screen; rival AI; ramming pushes |
 | `Editor/` | `CarModelSwapper`, `CityChaseSetup`, `PoliceNavMeshBaker`, `TestTrackBuilder` | Editor tools for building the scenes |
 
-`RaceHUD` adds all the runtime systems automatically when the game starts (minimap, radar, audio, pickups, traffic, police spawner and menus), so a scene only needs the player car, a police car and the HUD, and everything else sets itself up. This makes it easy to create new scenes for the other game modes.
+`RaceHUD` adds all the runtime systems automatically when the game starts (the OpenGL minimap, audio, pickups, traffic, police spawner and menus), so a scene only needs the player car, a police car and the HUD, and everything else sets itself up. This makes it easy to create new scenes for the other game modes.
 
 ---
 

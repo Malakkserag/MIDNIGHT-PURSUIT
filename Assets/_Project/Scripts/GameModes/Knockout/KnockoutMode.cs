@@ -6,7 +6,7 @@ using UnityEngine;
 /// Push the others off the edge; the last car still on the platform wins.
 ///
 /// Everything is built at runtime in the city scene: when the Knockout mode is chosen, the police,
-/// traffic, pickups, minimap and radar are switched off, a temporary grey platform is built in the
+/// traffic, pickups and the minimap are switched off, a temporary grey platform is built in the
 /// sky and the cars are placed on it. The platform is a placeholder: the code only needs its
 /// centre, its half-size and its top height, so a real arena model can replace it later.
 /// RaceHUD adds this component automatically.

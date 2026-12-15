@@ -368,7 +368,7 @@ public class MainMenu : MonoBehaviour
             ty = DrawKeyRows(panel.x + 26 * s, ty, panelW - 52 * s, 34 * s, 1f);
             GUIStyle body = NeonUI.Text(17);
             GUI.Label(new Rect(panel.x + 26 * s, ty + 12 * s, panelW - 52 * s, H - ty - 160 * s),
-                "Use the radar (top-left) to see where the police are coming from. Pickups: <b>orange</b> = nitro, " +
+                "Use the minimap (top-right) to see the streets and where the police are coming from. Pickups: <b>orange</b> = nitro, " +
                 "<b>green</b> = repair, <b>blue</b> = +5 s. Dodge the traffic and escape for as long as you can!", body);
             if (NeonUI.Button(new Rect(bx, H - 120 * s, bw, bh), "BACK", true, NeonUI.Appear(Since, 0.2f))) showPauseHowTo = false;
             return;

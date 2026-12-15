@@ -86,6 +86,7 @@ public class RaceHUD : MonoBehaviour
         if (GetComponent<KnockoutMode>() == null) gameObject.AddComponent<KnockoutMode>();
         if (GetComponent<SceneBrightness>() == null) gameObject.AddComponent<SceneBrightness>();
         if (GetComponent<CarShine>() == null) gameObject.AddComponent<CarShine>();
+        if (GetComponent<CityAtmosphere>() == null) gameObject.AddComponent<CityAtmosphere>();
         if (GetComponent<CarSkins>() == null) gameObject.AddComponent<CarSkins>();
         menu = GetComponent<MainMenu>();
         if (menu == null) menu = gameObject.AddComponent<MainMenu>();
