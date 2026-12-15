@@ -11,6 +11,9 @@ public static class GameSettings
     public static float Engine { get => Get("Engine", 0.7f); set => Set("Engine", value); }
     public static float Effects { get => Get("Effects", 0.8f); set => Set("Effects", value); }
     public static float Siren { get => Get("Siren", 0.6f); set => Set("Siren", value); }
+    /// <summary>Screen brightness, 0..1 (0.5 = default, about twice as bright as the original night).</summary>
+    public static float Brightness { get => Get("Brightness", 0.5f); set => Set("Brightness", value); }
+
     public static bool Muted
     {
         get => PlayerPrefs.GetInt(Prefix + "Muted", 0) == 1;

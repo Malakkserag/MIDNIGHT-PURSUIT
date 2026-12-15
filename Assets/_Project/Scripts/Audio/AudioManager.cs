@@ -17,12 +17,37 @@ public class AudioManager : MonoBehaviour
         ui.playOnAwake = false;
         ui.spatialBlend = 0f;
         ui.ignoreListenerPause = true; // menu clicks still work while paused
+        // A pause left over from the last run (e.g. stopped while paused) would mute everything.
+        AudioListener.pause = false;
+        EnsureListener();
+    }
+
+    /// <summary>
+    /// BUG FIX ("There are no audio listeners in the scene" / no sound): the scene has no
+    /// AudioListener of its own and one was only added later, and only if Camera.main was found.
+    /// Now one is added straight away: on the main camera, else any active camera, else on this
+    /// object; a disabled one is switched back on.
+    /// </summary>
+    private AudioListener listener;
+
+    private void EnsureListener()
+    {
+        if (listener != null && listener.isActiveAndEnabled) return;
+        foreach (AudioListener l in FindObjectsByType<AudioListener>(FindObjectsSortMode.None))
+        {
+            if (!l.isActiveAndEnabled) l.enabled = true;
+            if (l.isActiveAndEnabled) { listener = l; return; }
+        }
+        Camera cam = Camera.main;
+        if (cam == null)
+            foreach (Camera c in FindObjectsByType<Camera>(FindObjectsSortMode.None))
+                if (c.isActiveAndEnabled && c.targetTexture == null) { cam = c; break; } // not the minimap camera
+        listener = (cam != null ? cam.gameObject : gameObject).AddComponent<AudioListener>();
     }
 
     private void Update()
     {
-        if (FindAnyObjectByType<AudioListener>() == null && Camera.main != null)
-            Camera.main.gameObject.AddComponent<AudioListener>();
+        EnsureListener();
 
         AudioListener.volume = GameSettings.ListenerVolume;
         AudioListener.pause = GameState.Current == GameState.State.Paused;

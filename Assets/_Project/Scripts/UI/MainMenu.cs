@@ -209,9 +209,10 @@ public class MainMenu : MonoBehaviour
 
         float x = area.x + 30 * s, w = area.width - 60 * s, y = area.y + 16 * s, row = 46 * s;
 
-        // ----- Tabs: SOUND | CONTROLS -----
-        float tabW = w / 2f, tabH = 44 * s;
-        for (int t = 0; t < 2; t++)
+        // ----- Tabs: SOUND | DISPLAY | CONTROLS -----
+        string[] tabNames = { "SOUND", "DISPLAY", "CONTROLS" };
+        float tabW = w / tabNames.Length, tabH = 44 * s;
+        for (int t = 0; t < tabNames.Length; t++)
         {
             Rect tab = new Rect(x + t * tabW, y, tabW, tabH);
             bool selected = optionsTab == t;
@@ -222,7 +223,7 @@ public class MainMenu : MonoBehaviour
             Color keep = optHeader.normal.textColor;
             optHeader.normal.textColor = selected ? new Color(0.25f, 0.85f, 1f) : new Color(1f, 1f, 1f, 0.6f);
             optHeader.alignment = TextAnchor.MiddleCenter;
-            GUI.Label(tab, t == 0 ? "SOUND" : "CONTROLS", optHeader);
+            GUI.Label(tab, tabNames[t], optHeader);
             optHeader.alignment = TextAnchor.MiddleLeft;
             optHeader.normal.textColor = keep;
             if (!selected && GUI.Button(tab, GUIContent.none, GUIStyle.none))
@@ -251,6 +252,13 @@ public class MainMenu : MonoBehaviour
                 GameSettings.Muted = !GameSettings.Muted;
                 AudioManager.PlayUI(ProcAudio.Click, 0.8f);
             }
+        }
+        else if (optionsTab == 1)
+        {
+            GameSettings.Brightness = VolumeRow(ref y, x, w, row, s, "Brightness", GameSettings.Brightness);
+            GUI.Label(new Rect(x, y, w, row), "Makes the night city brighter or darker.", optLabel);
+            y += row;
+            if (Btn(new Rect(x, y + 8 * s, w * 0.4f, row * 0.9f), "RESET", backStyle)) GameSettings.Brightness = 0.5f;
         }
         else
         {
@@ -284,7 +292,7 @@ public class MainMenu : MonoBehaviour
         }
     }
 
-    private int optionsTab; // 0 = Sound, 1 = Controls
+    private int optionsTab; // 0 = Sound, 1 = Display, 2 = Controls
 
     private float VolumeRow(ref float y, float x, float w, float row, float s, string label, float value)
     {
