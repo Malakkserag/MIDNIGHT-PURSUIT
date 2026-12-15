@@ -239,6 +239,7 @@ public class KnockoutMode : MonoBehaviour
 
         Camera cam = Camera.main;
         if (cam != null) cam.clearFlags = CameraClearFlags.Skybox;
+        SceneBrightness.ModeOffsetStops = -0.45f; // the sunlit arena needs less exposure than the night city
     }
 
     /// <summary>
@@ -259,12 +260,12 @@ public class KnockoutMode : MonoBehaviour
         Vector3 sunDir = -(Quaternion.Euler(8f, -35f, 0f) * Vector3.forward); // where the sun light comes from
 
         Color[] stops = {
-            new Color(0.04f, 0.06f, 0.2f),   // straight up: night blue
-            new Color(0.17f, 0.1f, 0.38f),   // indigo
-            new Color(0.55f, 0.18f, 0.48f),  // magenta
-            new Color(0.95f, 0.38f, 0.38f),  // coral
-            new Color(1.0f, 0.58f, 0.28f),   // orange
-            new Color(1.0f, 0.82f, 0.48f),   // horizon: yellow
+            new Color(0.015f, 0.02f, 0.09f), // straight up: deep night blue
+            new Color(0.07f, 0.04f, 0.22f),  // indigo
+            new Color(0.32f, 0.07f, 0.32f),  // dark magenta
+            new Color(0.72f, 0.18f, 0.24f),  // crimson
+            new Color(0.95f, 0.38f, 0.14f),  // burnt orange
+            new Color(1.0f, 0.6f, 0.26f),    // horizon: deep gold
         };
         float[] at = { 0.42f, 0.27f, 0.16f, 0.085f, 0.035f, 0f }; // sin(elevation): squeezed into the band the game camera sees (0-25°)
 
@@ -308,11 +309,11 @@ public class KnockoutMode : MonoBehaviour
                     float u = dir.x / depth * 0.25f, v = dir.z / depth * 0.25f;
                     float n = Fbm(u + 50f, v + 50f, 5);
                     float tops = Mathf.Clamp01((n - 0.42f) * 2.5f);
-                    Color lit = Color.Lerp(new Color(0.55f, 0.25f, 0.45f), new Color(1f, 0.6f, 0.4f), Mathf.Pow(sunSide, 1.3f));
-                    Color gap = new Color(0.12f, 0.05f, 0.14f);
+                    Color lit = Color.Lerp(new Color(0.3f, 0.1f, 0.28f), new Color(0.85f, 0.4f, 0.25f), Mathf.Pow(sunSide, 1.3f));
+                    Color gap = new Color(0.05f, 0.02f, 0.07f);
                     c = Color.Lerp(gap, lit, tops);
                     // Haze: far away (near the horizon) the clouds melt into the glowing horizon colour.
-                    float haze = Mathf.Pow(Mathf.Clamp01(1f - depth * 12f), 2f); // only a thin glow right at the horizon
+                    float haze = Mathf.Pow(Mathf.Clamp01(1f - depth * 7f), 1.5f); // a glow at the horizon that also hides the stretched noise there
                     c = Color.Lerp(c, Color.Lerp(new Color(0.75f, 0.35f, 0.4f), stops[stops.Length - 1], sunSide * sunSide), haze);
                     // Straight down: darker, deep under the arena.
                     c *= Mathf.Lerp(1f, 0.55f, Mathf.Pow(depth, 1.5f));

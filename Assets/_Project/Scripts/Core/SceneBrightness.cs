@@ -16,11 +16,19 @@ public class SceneBrightness : MonoBehaviour
     private ColorAdjustments adjust;
     private float applied = -1f;
 
-    /// <summary>Brightness setting (0..1) → exposure in stops (-1 .. +2.5, default about +0.75 = 1.7x).</summary>
-    public static float ExposureStops => Mathf.Lerp(-1f, 2.5f, GameSettings.Brightness);
+    /// <summary>Brightness setting (0..1) → exposure in stops (-0.6 .. +3, default about +1.2 = 2.3x, which makes up for the tone mapping).</summary>
+    public static float ExposureStops => Mathf.Lerp(-0.6f, 3.0f, GameSettings.Brightness) + ModeOffsetStops;
+
+    /// <summary>
+    /// Extra exposure for the current mode. The tone mapping and contrast below darken mid-tones, so the
+    /// default exposure is raised to keep the night city as bright as before; the sunlit Knockout is
+    /// already bright, so it sets this to a negative value.
+    /// </summary>
+    public static float ModeOffsetStops { get; set; }
 
     private void Awake()
     {
+        ModeOffsetStops = 0f; // each scene load starts at the normal (city) brightness
         var go = new GameObject("BrightnessVolume");
         go.transform.SetParent(transform, false);
         Volume volume = go.AddComponent<Volume>();
@@ -30,7 +38,7 @@ public class SceneBrightness : MonoBehaviour
         adjust = volume.profile.Add<ColorAdjustments>(true);
         adjust.postExposure.overrideState = true;
         // A little more contrast and colour so the scene doesn't look washed out and flat.
-        adjust.contrast.Override(15f);
+        adjust.contrast.Override(8f);
         adjust.saturation.Override(12f);
 
         // Bloom: bright things (headlights, street lights, sirens, neon, glossy highlights) glow softly.
@@ -45,7 +53,7 @@ public class SceneBrightness : MonoBehaviour
 
         // Slightly darker screen edges draw the eye to the car in the middle.
         Vignette vignette = volume.profile.Add<Vignette>(true);
-        vignette.intensity.Override(0.28f);
+        vignette.intensity.Override(0.18f);
         vignette.smoothness.Override(0.45f);
     }
 

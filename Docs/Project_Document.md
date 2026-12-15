@@ -460,6 +460,14 @@ The preview below shows the sky the way the game camera sees it, including the g
 
 ![The problem in the game: pink sky, flat band, too dark](Screenshots/77_sky_v2_ingame_problem.webp)
 ![Third version, seen from the game camera](Screenshots/78_sky_v3_camera_view.png)
+**Fourth version: a deeper, darker sunset.** In the game, the third version worked (blue at the top, a visible sea of clouds), but it was too bright and candy-coloured, and the clouds showed thin vertical streaks right at the horizon. The streaks come from the perspective trick: very close to the horizon, a tiny step on screen jumps a long way across the cloud plane, so the noise gets stretched. We darkened every colour stop (deep night blue, indigo, dark magenta, crimson, burnt orange, deep gold), darkened the clouds below, and widened the horizon glow just enough to hide the stretched area.
+
+![Third version in the game](Screenshots/79_sky_v3_ingame.webp)
+![Fourth version, darker, seen from the game camera](Screenshots/81_sky_v4_darker_camera_view.png)
+
+**Keeping the rest of the game bright.** At the same time we noticed that the **main menu and the city had become darker** again. The cause was the post-processing added for the cars (section 6.11): **tone mapping** compresses the brightness range and pulls mid-tones down, extra **contrast** darkens shadows, and the **vignette** darkens the edges, and these apply to the whole game. We raised the default exposure to make up for it (about 2.3× instead of 1.7×) and softened the contrast and vignette. Because the sunlit Knockout arena is much brighter than the night city, the Knockout lowers the exposure by its own offset, so each mode gets the right brightness from the same slider.
+
+![The menu after tone mapping: too dark](Screenshots/80_menu_too_dark_after_tonemapping.webp)
 
 ---
 
