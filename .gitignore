@@ -53,3 +53,6 @@ desktop.ini
 # Team task list (shared on WhatsApp, not in the repo)
 Docs/Team_Tasks.md
 Docs/Team_Tasks.pdf
+
+# Blender backup files
+*.blend1
