@@ -18,7 +18,7 @@ public class KnockoutMode : MonoBehaviour
 
     [Header("Arena (temporary grey platform)")]
     [SerializeField] private float arenaHeight = 150f;   // above the player's start, in the night sky
-    [SerializeField] private float arenaSize = 64f;       // square platform, metres per side
+    [SerializeField] private float arenaSize = 44f;       // square platform, metres per side (small = harder)
     [SerializeField] private float platformThickness = 3f;
     [Tooltip("A car this far below the platform top is out.")]
     [SerializeField] private float fallOutDepth = 6f;

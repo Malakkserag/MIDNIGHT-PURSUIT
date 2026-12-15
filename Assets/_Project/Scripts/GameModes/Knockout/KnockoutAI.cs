@@ -13,7 +13,7 @@ public class KnockoutAI : MonoBehaviour
     [Tooltip("How far ahead (s) the car looks to see if it's about to leave the platform.")]
     [SerializeField] private float edgeLookAhead = 1.3f;
     [Tooltip("Keep this far (m) inside the platform edge.")]
-    [SerializeField] private float edgeMargin = 8f;
+    [SerializeField] private float edgeMargin = 6f;
 
     public KnockoutMode Mode { get; set; }
 
