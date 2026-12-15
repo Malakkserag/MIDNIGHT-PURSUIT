@@ -204,6 +204,77 @@ public class CarSkins : MonoBehaviour
         return flakes;
     }
 
+    // ------------------------------------------------------------------ procedural surface textures
+
+    private static Texture2D carbonAlbedo, carbonNormal, grainNormal, brushedNormal;
+
+    /// <summary>Height (0..1) of a 2x2 twill carbon weave: strands alternate direction in a checker
+    /// pattern, and each strand is rounded across its width.</summary>
+    private static float CarbonHeight(int x, int y, int n)
+    {
+        int cell = n / 8;                                   // 8x8 tows across the tile
+        int cx = x / cell, cy = y / cell;
+        bool horizontal = ((cx + cy) & 1) == 0;            // twill: direction alternates diagonally
+        float u = (horizontal ? y % cell : x % cell) / (float)cell;
+        return Mathf.Sin(u * Mathf.PI) * (horizontal ? 1f : 0.85f);
+    }
+
+    private static Texture2D CarbonAlbedo()
+    {
+        if (carbonAlbedo != null) return carbonAlbedo;
+        const int N = 128;
+        carbonAlbedo = new Texture2D(N, N, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat };
+        for (int y = 0; y < N; y++)
+            for (int x = 0; x < N; x++)
+            {
+                float h = CarbonHeight(x, y, N);
+                float g = Mathf.Lerp(0.03f, 0.16f, h);
+                carbonAlbedo.SetPixel(x, y, new Color(g, g, g * 1.08f, 1f));
+            }
+        carbonAlbedo.Apply(true);
+        return carbonAlbedo;
+    }
+
+    private static Texture2D CarbonNormal() =>
+        carbonNormal != null ? carbonNormal : carbonNormal = NormalFromHeight(128, (x, y) => CarbonHeight(x, y, 128), 3f);
+
+    private static Texture2D GrainNormal()
+    {
+        if (grainNormal != null) return grainNormal;
+        var rnd = new System.Random(7);
+        var h = new float[128, 128];
+        for (int y = 0; y < 128; y++) for (int x = 0; x < 128; x++) h[x, y] = (float)rnd.NextDouble();
+        return grainNormal = NormalFromHeight(128, (x, y) => h[x, y], 1.5f);
+    }
+
+    private static Texture2D BrushedNormal()
+    {
+        if (brushedNormal != null) return brushedNormal;
+        var rnd = new System.Random(11);
+        var row = new float[256];
+        for (int y = 0; y < 256; y++) row[y] = (float)rnd.NextDouble(); // one random value per line = streaks
+        return brushedNormal = NormalFromHeight(256, (x, y) => row[y] * 0.8f + Mathf.PerlinNoise(x * 0.02f, y * 0.4f) * 0.2f, 2f);
+    }
+
+    /// <summary>
+    /// Builds a tangent-space normal map from a height function: the surface slope in x and y is the
+    /// difference between neighbouring heights, and the normal (-dx, -dy, 1) is packed into RGB.
+    /// </summary>
+    private static Texture2D NormalFromHeight(int n, System.Func<int, int, float> height, float strength)
+    {
+        var tex = new Texture2D(n, n, TextureFormat.RGBA32, true, true) { wrapMode = TextureWrapMode.Repeat };
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float dx = (height((x + 1) % n, y) - height((x - 1 + n) % n, y)) * strength;
+                float dy = (height(x, (y + 1) % n) - height(x, (y - 1 + n) % n)) * strength;
+                Vector3 nn = new Vector3(-dx, -dy, 1f).normalized;
+                tex.SetPixel(x, y, new Color(nn.x * 0.5f + 0.5f, nn.y * 0.5f + 0.5f, nn.z * 0.5f + 0.5f, 1f));
+            }
+        tex.Apply(true);
+        return tex;
+    }
+
     private static Color Saturated(Color c)
     {
         Color.RGBToHSV(c, out float h, out float s, out _);
@@ -255,6 +326,37 @@ public class CarSkins : MonoBehaviour
                     m.SetTexture("_BumpMap", FlakeNormals());
                     m.SetTextureScale("_BumpMap", new Vector2(18f, 18f));
                     m.SetFloat("_BumpScale", 0.12f);
+                    m.EnableKeyword("_NORMALMAP");
+                }
+                // Surface textures for the parts that used to be flat colours (all generated in code):
+                if (n.StartsWith("Trim"))
+                {
+                    // Carbon fibre: a woven twill pattern, with a matching normal map so the weave catches light.
+                    m.SetColor("_BaseColor", Color.white);
+                    m.SetTexture("_BaseMap", CarbonAlbedo());
+                    m.SetTextureScale("_BaseMap", new Vector2(14f, 14f));
+                    m.SetTexture("_BumpMap", CarbonNormal());
+                    m.SetTextureScale("_BumpMap", new Vector2(14f, 14f));
+                    m.SetFloat("_BumpScale", 0.6f);
+                    m.EnableKeyword("_NORMALMAP");
+                    m.SetFloat("_Smoothness", 0.78f);
+                }
+                else if (n.StartsWith("Tyre"))
+                {
+                    // Rubber: fine grain bumps and a matte, slightly lighter black so the shape reads.
+                    m.SetColor("_BaseColor", new Color(0.045f, 0.045f, 0.05f));
+                    m.SetTexture("_BumpMap", GrainNormal());
+                    m.SetTextureScale("_BumpMap", new Vector2(6f, 6f));
+                    m.SetFloat("_BumpScale", 0.5f);
+                    m.EnableKeyword("_NORMALMAP");
+                    m.SetFloat("_Smoothness", 0.22f);
+                }
+                else if (n.StartsWith("Rim"))
+                {
+                    // Brushed metal: fine parallel scratches that stretch the highlights, like machined alloy.
+                    m.SetTexture("_BumpMap", BrushedNormal());
+                    m.SetTextureScale("_BumpMap", new Vector2(3f, 3f));
+                    m.SetFloat("_BumpScale", 0.35f);
                     m.EnableKeyword("_NORMALMAP");
                 }
                 if (isPaint && shader == complexLit)
