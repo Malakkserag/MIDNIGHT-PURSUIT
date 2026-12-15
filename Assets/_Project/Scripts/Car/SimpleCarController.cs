@@ -92,14 +92,41 @@ public class SimpleCarController : MonoBehaviour
     [SerializeField] private float nitroMultiplier = 1.45f;
     [SerializeField] private float playerAcceleration = 32f;
 
+    [Header("Player acceleration curve")]
+    [Tooltip("Push from standstill in m/s² (14 ≈ 0-100 km/h in ~3 s, 0-180 in ~8 s).")]
+    [SerializeField] private float launchAcceleration = 14f;
+    [Tooltip("Fraction of the launch push left near top speed (lower = slower final climb).")]
+    [SerializeField] private float topEndAcceleration = 0.15f;
+    [Tooltip("Nitro push multiplier (it still climbs gradually to nitro top speed).")]
+    [SerializeField] private float nitroAccelerationMultiplier = 1.6f;
+
+    private bool isPlayerCar;
+
     private void Start()
     {
         // The scene still has the old prototype values saved on the player car; use the new ones.
         if (playerControlled && GetComponent<PoliceChaseAI>() == null)
         {
+            isPlayerCar = true;
             maxSpeed = playerTopSpeed;
             acceleration = playerAcceleration;
         }
+    }
+
+    /// <summary>
+    /// Player only: the push gets weaker as the car gets faster, like a real engine, so the speed
+    /// builds up gradually instead of jumping straight to top speed.
+    /// </summary>
+    private float PlayerAccel(float forwardSpeed, float topSpeed, float throttle)
+    {
+        // Braking / reversing keeps the old strong force.
+        if (throttle <= 0f || forwardSpeed < 0f) return acceleration;
+        float t = Mathf.Clamp01(forwardSpeed / Mathf.Max(topSpeed, 1f));
+        float accel = launchAcceleration * Mathf.Lerp(1f, topEndAcceleration, t);
+        if (Boosting) accel *= nitroAccelerationMultiplier;
+        // Cancel the rolling drag (linearDamping 0.3 while on throttle), so the curve above is the
+        // real felt acceleration and the car still reaches its top speed.
+        return accel + forwardSpeed * 0.3f;
     }
 
     // ---------- Nitro (from pickups) ----------
@@ -133,6 +160,7 @@ public class SimpleCarController : MonoBehaviour
             float topSpeed = Boosting ? maxSpeed * nitroMultiplier : maxSpeed;
             float accel = Boosting ? acceleration * 2f : acceleration;
             float throttle = Boosting && throttleInput >= 0f ? 1f : throttleInput;
+            if (isPlayerCar) accel = PlayerAccel(forwardSpeed, topSpeed, throttle);
             if (Mathf.Abs(forwardSpeed) < topSpeed || Mathf.Sign(throttle) != Mathf.Sign(forwardSpeed))
             {
                 rb.AddForce(transform.forward * throttle * accel, ForceMode.Acceleration);
