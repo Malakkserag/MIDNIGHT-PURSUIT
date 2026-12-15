@@ -215,7 +215,7 @@ public class RaceHUD : MonoBehaviour
                 Color.Lerp(new Color(1f, 0.25f, 0.2f), Color.white, pulse * 0.6f), 2f);
         }
 
-        // Camera view button, bottom-right above the speedometer.
+        // Camera view button, bottom-left (it used to crowd the speedometer).
         if (ChaseCam != null)
         {
             if (cameraIcon == null) cameraIcon = BuildCameraIcon();
@@ -227,7 +227,7 @@ public class RaceHUD : MonoBehaviour
 
             // Clickable camera symbol (no button box), with the current view name underneath.
             const float iconSize = 56f;
-            Rect icon = new Rect(Screen.width - iconSize - 28, Screen.height - 165, iconSize, iconSize);
+            Rect icon = new Rect(28, Screen.height - iconSize - 52, iconSize, iconSize); // bottom-left, away from the speedometer
             bool hover = icon.Contains(Event.current.mousePosition);
             GUI.color = hover ? Color.white : new Color(1f, 1f, 1f, 0.8f);
             GUI.DrawTexture(icon, cameraIcon);
