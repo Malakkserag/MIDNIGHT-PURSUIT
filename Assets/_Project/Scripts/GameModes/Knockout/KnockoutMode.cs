@@ -198,17 +198,14 @@ public class KnockoutMode : MonoBehaviour
     /// </summary>
     private static void SetSunsetSky()
     {
-        Shader skyShader = Shader.Find("Skybox/Procedural");
+        // Our own painted sky (Unity's procedural sky turned green when tinted, so we draw every pixel).
+        Shader skyShader = Shader.Find("Skybox/Panoramic");
         if (skyShader != null)
         {
             var sky = new Material(skyShader);
-            sky.SetFloat("_SunDisk", 2f);             // high-quality sun disk
-            sky.SetFloat("_SunSize", 0.06f);
-            sky.SetFloat("_SunSizeConvergence", 4f);
-            sky.SetFloat("_AtmosphereThickness", 2.6f); // thick air = deep orange and red
-            sky.SetColor("_SkyTint", new Color(1f, 0.55f, 0.45f));
-            sky.SetColor("_GroundColor", new Color(0.18f, 0.08f, 0.12f));
-            sky.SetFloat("_Exposure", 1.25f);
+            sky.SetTexture("_MainTex", SunsetSkyTexture());
+            sky.SetFloat("_Exposure", 1.0f);
+            sky.SetFloat("_Rotation", 0f);
             RenderSettings.skybox = sky;
         }
 
@@ -227,17 +224,89 @@ public class KnockoutMode : MonoBehaviour
         sun.shadows = LightShadows.Soft;
         RenderSettings.sun = sun;
 
-        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Skybox;
-        RenderSettings.ambientIntensity = 1.1f;
+        // Ambient light in three bands that match the painted sky: purple from above, orange from the
+        // horizon, dark plum from below.
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(0.42f, 0.28f, 0.55f);
+        RenderSettings.ambientEquatorColor = new Color(0.85f, 0.45f, 0.3f);
+        RenderSettings.ambientGroundColor = new Color(0.12f, 0.06f, 0.1f);
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.Linear;
-        RenderSettings.fogColor = new Color(0.95f, 0.5f, 0.35f);
+        RenderSettings.fogColor = new Color(0.98f, 0.55f, 0.35f);
         RenderSettings.fogStartDistance = 120f;
         RenderSettings.fogEndDistance = 900f;
         DynamicGI.UpdateEnvironment(); // recompute ambient light from the new sky
 
         Camera cam = Camera.main;
         if (cam != null) cam.clearFlags = CameraClearFlags.Skybox;
+    }
+
+    /// <summary>
+    /// Paints a sunset into an equirectangular (360° x 180°) texture for the Panoramic skybox.
+    /// Each pixel's row is its elevation angle and its column its compass direction. The colour comes
+    /// from a vertical gradient (deep violet high up → magenta → orange → hot yellow at the horizon),
+    /// plus a glow and a disc around the sun's direction, plus soft horizontal cloud bands made from
+    /// Perlin noise that are lit orange on the sun's side and purple on the other side.
+    /// </summary>
+    private static Texture2D SunsetSkyTexture()
+    {
+        const int W = 1024, H = 512;
+        var tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapModeU = TextureWrapMode.Repeat, wrapModeV = TextureWrapMode.Clamp };
+        var px = new Color[W * H];
+        Vector3 sunDir = -(Quaternion.Euler(8f, -35f, 0f) * Vector3.forward); // where the sun light comes from
+
+        Color[] stops = {
+            new Color(0.06f, 0.03f, 0.16f),  // straight up: deep violet
+            new Color(0.25f, 0.08f, 0.38f),  // purple
+            new Color(0.75f, 0.2f, 0.45f),   // magenta
+            new Color(1.0f, 0.45f, 0.25f),   // orange
+            new Color(1.0f, 0.78f, 0.4f),    // horizon: hot yellow
+        };
+        float[] at = { 1f, 0.55f, 0.28f, 0.1f, 0f }; // sin(elevation) where each colour sits
+
+        for (int y = 0; y < H; y++)
+        {
+            float elev = (y / (float)(H - 1) - 0.5f) * Mathf.PI; // -90° .. +90°
+            float s = Mathf.Sin(elev);
+            for (int x = 0; x < W; x++)
+            {
+                float az = (x / (float)W) * Mathf.PI * 2f;
+                Vector3 dir = new Vector3(Mathf.Sin(az) * Mathf.Cos(elev), s, Mathf.Cos(az) * Mathf.Cos(elev));
+                Color c;
+                if (s < 0f)
+                {
+                    // Below the horizon: a dark haze that fades into the city glow far below.
+                    c = Color.Lerp(new Color(0.5f, 0.2f, 0.26f), new Color(0.07f, 0.03f, 0.08f), Mathf.Pow(-s, 0.5f));
+                }
+                else
+                {
+                    c = stops[4];
+                    for (int i = at.Length - 1; i > 0; i--)
+                        if (s <= at[i - 1] && s >= at[i])
+                        {
+                            float t = Mathf.InverseLerp(at[i], at[i - 1], s);
+                            c = Color.Lerp(stops[i], stops[i - 1], Mathf.SmoothStep(0f, 1f, t));
+                            break;
+                        }
+                    // Clouds: stretched Perlin noise in thin bands just above the horizon.
+                    float band = Mathf.Exp(-Mathf.Pow((s - 0.12f) / 0.07f, 2f)) + 0.6f * Mathf.Exp(-Mathf.Pow((s - 0.3f) / 0.05f, 2f));
+                    float n = Mathf.PerlinNoise(az * 3f, s * 40f) * Mathf.PerlinNoise(az * 9f + 7f, s * 90f);
+                    float cloud = Mathf.Clamp01((n - 0.18f) * 3.5f) * band;
+                    float sunSide = Mathf.Clamp01(Vector3.Dot(dir, sunDir) * 0.5f + 0.5f);
+                    Color cloudCol = Color.Lerp(new Color(0.35f, 0.12f, 0.35f), new Color(1f, 0.55f, 0.3f), sunSide);
+                    c = Color.Lerp(c, cloudCol, cloud * 0.8f);
+                }
+                // Sun: a wide warm glow plus a bright disc.
+                float d = Vector3.Dot(dir, sunDir);
+                c += new Color(1f, 0.6f, 0.3f) * Mathf.Pow(Mathf.Max(0f, d), 64f) * 0.9f;
+                c += new Color(1f, 0.8f, 0.5f) * Mathf.Pow(Mathf.Max(0f, d), 900f) * 3f;
+                c.a = 1f;
+                px[y * W + x] = c;
+            }
+        }
+        tex.SetPixels(px);
+        tex.Apply();
+        return tex;
     }
 
     /// <summary>

@@ -38,7 +38,7 @@ public class CarSkins : MonoBehaviour
     private readonly Dictionary<int, Skinned> skinned = new Dictionary<int, Skinned>();
     private readonly Dictionary<string, GameObject> prefabs = new Dictionary<string, GameObject>();
     private float nextScan;
-    private Shader lit;
+    private Shader lit, complexLit;
 
     private void Update()
     {
@@ -78,7 +78,22 @@ public class CarSkins : MonoBehaviour
         GameObject model = Instantiate(prefab, car.transform, false);
         model.name = "Body_" + style;
         foreach (Collider c in model.GetComponentsInChildren<Collider>()) Destroy(c);
-        ApplyMaterials(model, paint);
+        // Neon underglow: the player gets cyan (it stands out against the red paint), Knockout rivals glow
+        // in their own colour, police and traffic get none (a city full of glowing cars looks cheap).
+        bool knockout = car.GetComponent<KnockoutAI>() != null;
+        Color glow = player ? new Color(0.1f, 0.85f, 1f) : knockout ? Saturated(paint) : Color.black;
+        ApplyMaterials(model, paint, glow);
+        if (glow != Color.black)
+        {
+            var l = new GameObject("UnderglowLight").AddComponent<Light>();
+            l.transform.SetParent(car.transform, false);
+            l.transform.localPosition = new Vector3(0f, 0.15f, 0f);
+            l.type = LightType.Point;
+            l.color = glow;
+            l.range = 6f;
+            l.intensity = 4f;
+            l.shadows = LightShadows.None;
+        }
 
         // Face forward: the headlights must be in front of the tail lights (the car's +Z).
         if (MaterialCentre(car, model, "HeadLight", out Vector3 head) && MaterialCentre(car, model, "TailLight", out Vector3 tail)
@@ -163,9 +178,16 @@ public class CarSkins : MonoBehaviour
         return result;
     }
 
-    private void ApplyMaterials(GameObject model, Color paint)
+    private static Color Saturated(Color c)
+    {
+        Color.RGBToHSV(c, out float h, out float s, out _);
+        return s < 0.2f ? new Color(0.7f, 0.85f, 1f) : Color.HSVToRGB(h, 1f, 1f); // white/grey cars glow ice-blue
+    }
+
+    private void ApplyMaterials(GameObject model, Color paint, Color underglow)
     {
         if (lit == null) lit = Shader.Find("Universal Render Pipeline/Lit");
+        if (complexLit == null) complexLit = Shader.Find("Universal Render Pipeline/Complex Lit");
         foreach (Renderer r in model.GetComponentsInChildren<Renderer>())
         {
             r.enabled = true;
@@ -173,9 +195,16 @@ public class CarSkins : MonoBehaviour
             for (int i = 0; i < mats.Length; i++)
             {
                 string n = mats[i] != null ? mats[i].name : "";
-                var m = new Material(lit != null ? lit : mats[i].shader) { name = n };
+                bool isPaint = n.StartsWith("Paint");
+                Shader shader = isPaint && complexLit != null ? complexLit : lit;
+                var m = new Material(shader != null ? shader : mats[i].shader) { name = n };
                 (Color color, float smooth, float metal, float glow) look =
-                    n.StartsWith("Paint") ? (paint, 0.86f, 0.5f, 0f) :
+                    isPaint ? (paint, 0.8f, 0.55f, 0f) :
+                    n.StartsWith("LED") ? (new Color(0.8f, 0.92f, 1f), 0.9f, 0f, 6f) :
+                    n.StartsWith("Underglow") ? (underglow == Color.black ? new Color(0.02f, 0.02f, 0.02f) : underglow, 0.3f, 0f,
+                                                 underglow == Color.black ? 0f : 4f) :
+                    n.StartsWith("Caliper") ? (new Color(0.85f, 0.05f, 0.04f), 0.6f, 0.2f, 0f) :
+                    n.StartsWith("Chrome") ? (new Color(0.9f, 0.9f, 0.92f), 0.95f, 1f, 0f) :
                     n.StartsWith("Glass") ? (new Color(0.02f, 0.03f, 0.05f), 0.95f, 0.2f, 0f) :
                     n.StartsWith("Trim") ? (new Color(0.04f, 0.04f, 0.045f), 0.5f, 0.3f, 0f) :
                     n.StartsWith("Tyre") ? (new Color(0.02f, 0.02f, 0.02f), 0.15f, 0f, 0f) :
@@ -187,6 +216,14 @@ public class CarSkins : MonoBehaviour
                 m.SetColor("_BaseColor", look.color);
                 m.SetFloat("_Smoothness", look.smooth);
                 m.SetFloat("_Metallic", look.metal);
+                if (isPaint && shader == complexLit)
+                {
+                    // Clear coat: a second, perfectly glossy transparent layer over the metallic colour,
+                    // like the lacquer on real car paint. It adds sharp reflections on top of the soft ones.
+                    m.EnableKeyword("_CLEARCOAT");
+                    m.SetFloat("_ClearCoatMask", 1f);
+                    m.SetFloat("_ClearCoatSmoothness", 0.97f);
+                }
                 if (look.glow > 0f)
                 {
                     m.EnableKeyword("_EMISSION");

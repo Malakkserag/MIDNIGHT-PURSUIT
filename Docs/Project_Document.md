@@ -368,7 +368,73 @@ After softening it, the emblem still marks the centre clearly, but the cars on t
 ![Softer emblem at the start](Screenshots/67_arena_softer_emblem_start.png)
 ![Softer emblem during the fight](Screenshots/66_arena_softer_emblem_fight.png)
 
-Files: `Blender/build_knockout_arena.py` (the script), `Blender/KnockoutArena.blend` (editable model), `Assets/_Project/Resources/Knockout/KnockoutArena.fbx` (used by the game)
+Files (arena): `Blender/build_knockout_arena.py` (the script), `Blender/KnockoutArena.blend` (editable model), `Assets/_Project/Resources/Knockout/KnockoutArena.fbx` (used by the game)
+
+### 6.14 Our own cars, modelled in Blender
+
+Even with glossy paint (section 6.12), the Asset Store cars still looked flat, and every car in the game was the same model. We replaced **every car** (the player, the police, the traffic and the Knockout rivals) with **eight cars of our own**, all made in Blender by one Python script (`Blender/build_cars.py`). Their proportions are inspired by well-known sports-car **styles**, but the designs are original, with no real brand names or logos:
+
+| In the game | Style it is inspired by | Used for |
+|---|---|---|
+| **Spider** | Italian open-top supercar | The player only (red) |
+| **Sedan** | Big American four-door muscle sedan | The police (black) |
+| **GT** | Wide Japanese GT coupe | Traffic and Knockout |
+| **RS** | Sleek German performance coupe | Traffic and Knockout |
+| **Roadster** | Small German two-seat roadster | Traffic and Knockout |
+| **Muscle** | American fastback pony car (stripes, bonnet scoop) | Traffic and Knockout |
+| **Viper** | American supercar with a huge bonnet | Traffic and Knockout |
+| **Light** | Tiny, very low British lightweight | Traffic and Knockout |
+
+The player's car was chosen to be the most striking one, and nobody else in the game drives it.
+
+**First attempt: why it looked 2D.** Our first car was made by drawing the side outline of a car and **extruding** it straight across. The result had perfectly flat sides, like a cardboard cut-out, so it looked two-dimensional from most angles.
+
+**Lofting: building the body from cross-sections.** The new cars are built the way boats and aircraft are designed: along the car's length we place about ten **cross-sections** ("stations"), each with its own width, bottom height and top height. Each cross-section is a **superellipse**, a shape between a circle and a rectangle, where one number controls how square or round it is. Blender connects neighbouring sections into one continuous curved skin (a **loft**), and a **Subdivision Surface** modifier smooths it further by splitting every face and averaging the corners. Changing just the station numbers gives each car its personality: a long low bonnet, a cabin set far back, a tall boxy sedan, and so on. Raising the bottom of the stations above each axle creates **real wheel arches** in the body itself.
+
+![First lofted cars](Screenshots/70_cars_lofted_v1.png)
+![First lofted cars in the game](Screenshots/68_cars_first_lofted_ingame.png)
+
+**Details that catch the light.** The first lofted cars were curved but still plain. What makes a shape read as 3D is how light and shadow change across it, so we added:
+
+- **Shoulders ("tumblehome"):** the upper half of each cross-section curves inwards, like a real car body, with a slight bulge at mid-height that creates a bright highlight line along the side.
+- **Raised wheel-arch flares:** a curved lip around the top of each wheel (half of a torus).
+- **Door shut lines and side vents:** thin dark grooves and intakes on the sides.
+
+![Cars with shoulders, flares, door lines and vents](Screenshots/71_cars_details_v2.png)
+
+**The "wow" details.** Finally we added the details that make game cars look exciting:
+
+- **Clear-coat paint:** the body uses URP's *Complex Lit* shader with a **clear coat**, a second, perfectly glossy transparent layer on top of the metallic colour, like the lacquer on real car paint. It adds sharp mirror-like reflections over the softer metallic shine.
+- **LED light strips** above the headlights and a **full-width tail-light bar**, both strongly emissive so they glow through the bloom effect.
+- **Neon underglow:** a glowing sheet under each car plus a real point light that lights the ground. The player glows cyan (it stands out against the red paint) and Knockout rivals glow in their own colour. Police and traffic get none, so the city doesn't look cheap.
+- **Ten-spoke sports rims** over a dark wheel barrel, with **red brake calipers** visible through the spokes.
+
+![Multi-spoke rims, LED strips and underglow](Screenshots/72_cars_rims_leds_underglow.png)
+
+**In the game (`CarSkins.cs`).** Every car is given its body automatically: the old model is only hidden, so physics, colliders, siren lights and AI stay exactly the same. The script finds the headlight and tail-light materials to turn each model the right way round, scales it to the car's collider, and gives every material its real look by name. It also spins the four wheels: the angle a wheel turns is the distance travelled divided by its radius (in radians). Traffic cars get a random style and colour; Knockout rivals keep their colour so the player can still tell them apart.
+
+Problems found by rendering test images before going into Unity, and fixed: wheel spokes that flew away from the car (a rotation applied around the wrong point), black boxes over the wheels, side mirrors floating in the air once the body narrowed at the top, an open-top windscreen lying almost flat, and a chrome strip that came out as a white plate.
+
+### 6.15 A sunset sky for the Knockout
+
+The Chase keeps its midnight sky, but the Knockout, high above the city, is fought at **sunset**.
+
+**First attempt: a green sky.** We first used Unity's built-in procedural sky, which simulates how sunlight scatters in the atmosphere. To push it towards orange we tinted it reddish, but in that shader the tint works the opposite way, and the sky came out **bright green**.
+
+![The green sky bug](Screenshots/69_green_sky_bug.webp)
+
+**Our own painted sky.** So we paint the sky ourselves in code, pixel by pixel, into a 1024 × 512 **equirectangular** texture (a 360° × 180° panorama, where each row is an elevation angle and each column a compass direction), shown with Unity's *Panoramic* skybox:
+
+- a vertical **colour gradient**: deep violet straight up, then purple, magenta, orange, and hot yellow at the horizon, blended smoothly between these colour stops;
+- the **sun**: a wide warm glow plus a small bright disc, computed from the angle between each pixel's direction and the sun's direction (a dot product raised to a high power);
+- **clouds**: thin horizontal bands of Perlin noise just above the horizon, lit orange on the side facing the sun and purple on the other side;
+- a dark plum haze **below the horizon**.
+
+We previewed the texture with the same maths outside Unity before using it:
+
+![The painted sunset sky texture](Screenshots/73_sunset_sky_texture.png)
+
+To match the sky, the main light becomes a low **orange sun** about 8° above the horizon with soft shadows, the ambient light uses three bands (purple from above, orange from the horizon, dark plum from below), and warm orange **fog** fades the distance. The glossy clear-coat cars reflect this sky, which is a big part of why they look solid and three-dimensional.
 
 ---
 

@@ -29,6 +29,8 @@ COLORS = {
     "Paint": (0.8, 0.1, 0.1, 1), "Glass": (0.02, 0.03, 0.05, 1), "Trim": (0.04, 0.04, 0.045, 1),
     "Tyre": (0.015, 0.015, 0.015, 1), "Rim": (0.7, 0.72, 0.75, 1), "Seat": (0.12, 0.05, 0.04, 1),
     "HeadLight": (1.0, 0.97, 0.85, 1), "TailLight": (1.0, 0.05, 0.05, 1),
+    "LED": (0.85, 0.95, 1.0, 1), "Underglow": (0.2, 0.9, 1.0, 1), "Chrome": (0.9, 0.9, 0.92, 1),
+    "Caliper": (0.85, 0.05, 0.05, 1),
 }
 RING = 20  # points per cross-section
 
@@ -136,13 +138,15 @@ def wheel(name, x, y, r, w):
     parts = [
         cyl(name + "_tyre", r, w, (x, y, r), "Tyre", rot, 32),
         cyl(name + "_tyreIn", r * 0.92, w + 0.02, (x, y, r), "Tyre", rot, 32),
-        cyl(name + "_rim", r * 0.66, 0.03, (face, y, r), "Rim", rot, 32),
-        box(name + "_spA", (0.03, r * 1.22, 0.07), (face + side * 0.02, y, r), "Rim"),
-        box(name + "_spB", (0.03, 0.07, r * 1.22), (face + side * 0.02, y, r), "Rim"),
-        box(name + "_spC", (0.03, r * 0.86, 0.06), (face + side * 0.02, y, r), "Rim", (math.pi / 4, 0, 0)),
-        box(name + "_spD", (0.03, r * 0.86, 0.06), (face + side * 0.02, y, r), "Rim", (-math.pi / 4, 0, 0)),
-        cyl(name + "_hub", 0.07, 0.06, (face + side * 0.04, y, r), "Trim", rot, 16),
+        cyl(name + "_barrel", r * 0.7, 0.02, (face - side * 0.01, y, r), "Trim", rot, 32),  # dark rim inside
+        cyl(name + "_hub", 0.08, 0.06, (face + side * 0.04, y, r), "Rim", rot, 16),
+        # Brake caliper: a red block in front of the dark barrel, seen through the spokes.
+        box(name + "_caliper", (0.015, 0.18, 0.12), (face + side * 0.008, y + 0.05, r + r * 0.4), "Caliper"),
     ]
+    # Ten thin spokes (a "multi-spoke" sports rim); each is created already rotated.
+    for k in range(10):
+        a = k * math.pi / 10
+        parts.append(box(f"{name}_sp{k}", (0.025, r * 1.36, 0.035), (face + side * 0.02, y, r), "Rim", (a, 0, 0)))
     bpy.context.view_layer.update()
     wobj = join(parts, name)
     bpy.context.scene.cursor.location = (x, y, r)
@@ -224,8 +228,13 @@ def build_car(spec):
         parts.append(box(f"Head_{sx}", (0.42, 0.14, 0.1), (sx * hwmax * 0.62, fy + 0.12, hz), "HeadLight",
                          (math.radians(-18), 0, math.radians(sx * 8))))
         parts.append(box(f"Tail_{sx}", (0.48, 0.1, 0.09), (sx * hwmax * 0.6, ry - 0.06, tz), "TailLight"))
-    if spec.get("tail_bar"):
-        parts.append(box("TailBar", (hwmax * 1.3, 0.08, 0.05), (0, ry - 0.05, tz), "TailLight"))
+        # LED daytime-running strip above each headlight (thin, very bright).
+        parts.append(box(f"LED_{sx}", (0.44, 0.05, 0.022), (sx * hwmax * 0.62, fy + 0.15, hz + 0.075), "LED",
+                         (math.radians(-18), 0, math.radians(sx * 8))))
+    # Full-width tail-light bar on every car (the modern "light blade" look).
+    parts.append(box("TailBar", (hwmax * 1.75, 0.08, 0.04), (0, ry - 0.05, tz + 0.06), "TailLight"))
+    # Neon underglow: a glowing sheet under the floor (Unity adds a real light for some cars).
+    parts.append(box("Underglow", (hwmax * 1.5, L * 0.62, 0.01), (0, 0, 0.2), "Underglow"))
     parts.append(box("Grille", (hwmax * 1.05, 0.12, 0.16), (0, fy + 0.06, spec["grille_z"]), "Trim"))
     parts.append(box("Diffuser", (hwmax * 1.5, 0.3, 0.08), (0, ry - 0.15, 0.27), "Trim"))
     for sx in (-1, 1):
