@@ -267,7 +267,11 @@ public class KnockoutMode : MonoBehaviour
         return false;
     }
 
-    /// <summary>Chooses who to attack: the nearest car, with a preference for the player.</summary>
+    /// <summary>
+    /// Chooses who to attack: a nearby car, player or AI alike. Cars that are already being chased
+    /// by others are less attractive, so the AI spreads out and fights each other too instead of
+    /// all ganging up on the player.
+    /// </summary>
     public Transform PickTarget(Transform self)
     {
         Transform best = null;
@@ -275,7 +279,14 @@ public class KnockoutMode : MonoBehaviour
         foreach (Fighter f in fighters)
         {
             if (!f.alive || f.t == self) continue;
-            float score = Vector3.Distance(self.position, f.t.position) * (f.isPlayer ? 0.6f : 1f) + Random.Range(0f, 8f);
+            int attackers = 0;
+            foreach (Fighter o in fighters)
+            {
+                if (!o.alive || o.t == self || o.isPlayer) continue;
+                KnockoutAI ai = o.t.GetComponent<KnockoutAI>();
+                if (ai != null && ai.Target == f.t) attackers++;
+            }
+            float score = Vector3.Distance(self.position, f.t.position) + attackers * 15f + Random.Range(0f, 15f);
             if (score < bestScore) { bestScore = score; best = f.t; }
         }
         return best;

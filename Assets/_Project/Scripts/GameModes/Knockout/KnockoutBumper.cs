@@ -9,10 +9,10 @@ using UnityEngine;
 public class KnockoutBumper : MonoBehaviour
 {
     [Tooltip("How hard a hit shoves the other car (x our approach speed).")]
-    [SerializeField] private float pushStrength = 0.35f;
+    [SerializeField] private float pushStrength = 0.5f;
     [Tooltip("A little lift so pushed cars hop instead of grinding.")]
-    [SerializeField] private float lift = 0.03f;
-    [SerializeField] private float stunSeconds = 0.4f;
+    [SerializeField] private float lift = 0.05f;
+    [SerializeField] private float stunSeconds = 0.55f;
 
     private Rigidbody rb;
     private float lastHit;

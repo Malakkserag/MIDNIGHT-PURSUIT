@@ -17,6 +17,9 @@ public class KnockoutAI : MonoBehaviour
 
     public KnockoutMode Mode { get; set; }
 
+    /// <summary>The car this AI is attacking right now.</summary>
+    public Transform Target => target;
+
     private SimpleCarController car;
     private Rigidbody rb;
     private Transform target;
@@ -46,7 +49,7 @@ public class KnockoutAI : MonoBehaviour
         if (target == null || Time.time > retargetAt || !Mode.IsAlive(target))
         {
             target = Mode.PickTarget(transform);
-            retargetAt = Time.time + Random.Range(3f, 6f);
+            retargetAt = Time.time + Random.Range(2.5f, 5f);
         }
         if (target == null) { car.SetInput(0f, 0f, true); return; }
 
