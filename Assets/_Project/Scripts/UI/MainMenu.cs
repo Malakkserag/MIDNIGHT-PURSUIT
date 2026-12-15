@@ -124,7 +124,7 @@ public class MainMenu : MonoBehaviour
 
         // Team names, centred at the bottom of the screen (like game credits).
         float names = NeonUI.Appear(t, 3.2f, 1.0f) * a;
-        NeonUI.Outlined(new Rect(0, H - 150 * s, W, 36 * s), "MALAK  -  CHANTEL  -  HABIBA  -  ADHAM", NeonUI.Head(26),
+        NeonUI.Outlined(new Rect(0, H - 150 * s, W, 36 * s), "MALAK  -  CHANTAL  -  HABIBA  -  ADHAM", NeonUI.Head(26),
             NeonUI.WithA(NeonUI.Muted, names), 1.5f);
 
         // "Press any key", pulsing, under the names.
