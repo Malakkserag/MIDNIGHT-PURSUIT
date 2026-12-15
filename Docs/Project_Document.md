@@ -436,6 +436,8 @@ Problems found by rendering test images before going into Unity, and fixed: whee
 ![Leaderboard after a win](Screenshots/85_leaderboard_win.webp)
 ![Leaderboard after falling](Screenshots/86_leaderboard_out.webp)
 
+**A full-screen results screen.** The first leaderboard was a small table over the game, which looked plain. It became a full-screen results screen: a dark violet-to-black gradient backdrop with thin pink and cyan neon lines; a large title that shrinks into place; a **podium** for the top three, with gold, silver and bronze cards of different heights (first place tallest, in the middle), each showing the place, the car's colour, the driver's name and the result; and bars for the other places, each with a stripe in the car's colour. The player's entry has a pulsing cyan glow wherever it is. The title, the podium cards, the bars and the buttons appear **one after another** with an ease-out animation, a curve that moves quickly at first and slows down at the end, which feels smooth. The buttons were restyled too: a yellow PLAY AGAIN and a dark violet MAIN MENU.
+
 ### 6.16 A sunset sky for the Knockout
 
 The Chase keeps its midnight sky, but the Knockout, high above the city, is fought at **sunset**.

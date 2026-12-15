@@ -647,59 +647,190 @@ public class KnockoutMode : MonoBehaviour
         }
     }
 
+    // ---------------------------------------------------------------- results screen
+    // Full-screen results: dark gradient backdrop, a big title, a podium for the top three (gold,
+    // silver, bronze cards of different heights), bars for the other places, the player's entry glowing
+    // cyan, and everything sliding in one after another.
+
+    private static Texture2D backdrop;
+    private GUIStyle rName, rSmall, rPos, primaryBtn, secondaryBtn;
+
+    private static readonly Color Gold = new Color(1f, 0.78f, 0.2f);
+    private static readonly Color Silver = new Color(0.78f, 0.82f, 0.9f);
+    private static readonly Color Bronze = new Color(0.86f, 0.5f, 0.28f);
+    private static readonly Color Cyan = new Color(0.15f, 0.9f, 1f);
+    private static readonly Color Pink = new Color(1f, 0.3f, 0.8f);
+
     private void DrawResult(float s)
     {
-        GUI.color = new Color(0f, 0f, 0.02f, 0.55f);
-        GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
-        GUI.color = Color.white;
+        BuildResultStyles(s);
+        float t = phaseTime;                                     // seconds since the match ended
+        float W = Screen.width, H = Screen.height, cx = W / 2f;
 
-        // Title: lost (fell), won (last car standing) or survived the full minute.
-        string title; Color tc;
-        if (!player.alive) { title = "YOU'RE OUT!"; tc = new Color(1f, 0.25f, 0.2f); }
-        else if (playerPlace == 1 && (!timeUp || AliveCount() == 1)) { title = "YOU WIN!"; tc = new Color(0.3f, 1f, 0.45f); }
-        else { title = "YOU SURVIVED!"; tc = new Color(0.25f, 0.9f, 1f); }
-
-        float cx = Screen.width / 2f, y = Screen.height * 0.08f;
-        big.fontSize = Mathf.RoundToInt(90 * s);
-        Outlined(new Rect(0, y, Screen.width, 110 * s), title, big, tc, 5f * s);
-        Outlined(new Rect(0, y + 105 * s, Screen.width, 40 * s),
-            timeUp ? "TIME UP!" : $"Place: {Ordinal(playerPlace)} of {fighters.Count}", small, Color.white, 2f * s);
-
-        // Leaderboard table.
-        float tw = 620 * s, rowH = 44 * s, tx = cx - tw / 2f, ty = y + 160 * s;
-        GUI.color = new Color(0.03f, 0.02f, 0.07f, 0.85f);
-        GUI.DrawTexture(new Rect(tx, ty, tw, rowH * (ranking.Count + 1) + 12 * s), Texture2D.whiteTexture);
-        GUI.color = Color.white;
-        small.fontSize = Mathf.RoundToInt(24 * s);
-        TextAnchor keep = small.alignment;
-        small.alignment = TextAnchor.MiddleLeft;
-        Outlined(new Rect(tx + 20 * s, ty + 6 * s, 100 * s, rowH), "POS", small, new Color(1f, 0.3f, 0.8f), 1f);
-        Outlined(new Rect(tx + 110 * s, ty + 6 * s, 300 * s, rowH), "DRIVER", small, new Color(1f, 0.3f, 0.8f), 1f);
-        Outlined(new Rect(tx + 420 * s, ty + 6 * s, 200 * s, rowH), "RESULT", small, new Color(1f, 0.3f, 0.8f), 1f);
-        for (int i = 0; i < ranking.Count; i++)
+        // Backdrop: vertical gradient (deep violet at the top to near-black), over the frozen game.
+        if (backdrop == null)
         {
-            Fighter f = ranking[i];
-            float ry = ty + 6 * s + rowH * (i + 1);
-            if (f.isPlayer)
+            backdrop = new Texture2D(1, 64) { wrapMode = TextureWrapMode.Clamp };
+            for (int i = 0; i < 64; i++)
             {
-                GUI.color = new Color(0.25f, 0.9f, 1f, 0.18f);
-                GUI.DrawTexture(new Rect(tx + 6 * s, ry + 3 * s, tw - 12 * s, rowH - 6 * s), Texture2D.whiteTexture);
+                float k = i / 63f; // 0 bottom .. 1 top
+                backdrop.SetPixel(0, i, Color.Lerp(new Color(0.01f, 0.0f, 0.03f, 0.94f), new Color(0.16f, 0.03f, 0.22f, 0.86f), k));
             }
-            GUI.color = f.isPlayer ? new Color(0.1f, 0.85f, 1f) : f.color;       // colour chip = the car's colour
-            GUI.DrawTexture(new Rect(tx + 82 * s, ry + rowH * 0.3f, 16 * s, rowH * 0.4f), Texture2D.whiteTexture);
-            GUI.color = Color.white;
-            Color tcol = f.isPlayer ? new Color(0.4f, 0.95f, 1f) : Color.white;
-            Outlined(new Rect(tx + 20 * s, ry, 60 * s, rowH), Ordinal(i + 1), small, tcol, 1f);
-            Outlined(new Rect(tx + 110 * s, ry, 300 * s, rowH), f.isPlayer ? "YOU" : f.name, small, tcol, 1f);
-            string result = f.alive ? (timeUp ? "SURVIVED" : AliveCount() == 1 ? "WINNER" : "STILL IN") :$"OUT AT {(int)(f.outAt / 60f)}:{f.outAt % 60f:00.0}";
-            Outlined(new Rect(tx + 420 * s, ry, 200 * s, rowH), result, small,
-                f.alive ? new Color(0.3f, 1f, 0.45f) : new Color(1f, 0.45f, 0.4f), 1f);
+            backdrop.Apply();
         }
-        small.alignment = keep;
+        GUI.DrawTexture(new Rect(0, 0, W, H), backdrop);
+        // Thin neon lines across the top and bottom.
+        Fill(new Rect(0, 0, W, 4 * s), Pink);
+        Fill(new Rect(0, H - 4 * s, W, 4 * s), Cyan);
 
-        float bw = 280 * s, bh = 56 * s, by = ty + rowH * (ranking.Count + 1) + 30 * s;
-        if (GUI.Button(new Rect(cx - bw - 10 * s, by, bw, bh), "PLAY AGAIN", btn)) Click(GameState.Retry);
-        if (GUI.Button(new Rect(cx + 10 * s, by, bw, bh), "MAIN MENU", btn)) Click(GameState.GoToMenu);
+        // Title.
+        string title; Color tc;
+        if (!player.alive) { title = "YOU'RE OUT!"; tc = new Color(1f, 0.28f, 0.25f); }
+        else if (playerPlace == 1 && (!timeUp || AliveCount() == 1)) { title = "YOU WIN!"; tc = new Color(0.3f, 1f, 0.5f); }
+        else { title = "YOU SURVIVED!"; tc = Cyan; }
+        float titleIn = Ease(t / 0.4f);
+        big.fontSize = Mathf.RoundToInt(96 * s * Mathf.Lerp(1.4f, 1f, titleIn));
+        Color tcA = tc; tcA.a = titleIn;
+        Outlined(new Rect(0, H * 0.04f, W, 120 * s), title, big, tcA, 5f * s);
+        rSmall.alignment = TextAnchor.MiddleCenter;
+        Outlined(new Rect(0, H * 0.04f + 112 * s, W, 34 * s),
+            "KNOCKOUT  -  RESULTS" + (timeUp ? "  -  TIME UP" : ""), rSmall, new Color(1f, 1f, 1f, 0.75f * titleIn), 1.5f * s);
+
+        // Podium: 2nd (left), 1st (middle, tallest), 3rd (right).
+        float cardW = Mathf.Min(260 * s, W * 0.24f), gap = 22 * s;
+        float baseY = H * 0.62f;
+        int[] order = { 1, 0, 2 };
+        float[] heights = { 250 * s, 300 * s, 220 * s };
+        Color[] medal = { Gold, Silver, Bronze };
+        for (int k = 0; k < 3 && k < ranking.Count; k++)
+        {
+            int place = order[k];
+            if (place >= ranking.Count) continue;
+            float appear = Ease((t - 0.35f - place * 0.18f) / 0.35f);
+            if (appear <= 0f) continue;
+            float h = heights[place == 0 ? 1 : place == 1 ? 0 : 2];
+            float x = cx + (k - 1) * (cardW + gap) - cardW / 2f;
+            float y = baseY - h + (1f - appear) * 60 * s;
+            DrawPodiumCard(new Rect(x, y, cardW, h), ranking[place], place, medal[place], appear, s);
+        }
+
+        // Places 4+ as bars under the podium.
+        float barW = cardW * 3 + gap * 2, barH = 46 * s, by = baseY + 18 * s;
+        for (int i = 3; i < ranking.Count; i++)
+        {
+            float appear = Ease((t - 0.9f - (i - 3) * 0.12f) / 0.3f);
+            if (appear <= 0f) continue;
+            Rect r = new Rect(cx - barW / 2f + (1f - appear) * 80 * s, by + (i - 3) * (barH + 8 * s), barW, barH);
+            DrawBar(r, ranking[i], i, appear, s);
+        }
+
+        // Buttons.
+        float btnIn = Ease((t - 1.3f) / 0.3f);
+        if (btnIn > 0f)
+        {
+            float bw = 260 * s, bh = 58 * s;
+            float byb = by + Mathf.Max(0, ranking.Count - 3) * (barH + 8 * s) + 20 * s;
+            byb = Mathf.Min(byb, H - bh - 24 * s);
+            GUI.color = new Color(1f, 1f, 1f, btnIn);
+            if (GUI.Button(new Rect(cx - bw - 12 * s, byb, bw, bh), "PLAY AGAIN", primaryBtn)) Click(GameState.Retry);
+            if (GUI.Button(new Rect(cx + 12 * s, byb, bw, bh), "MAIN MENU", secondaryBtn)) Click(GameState.GoToMenu);
+            GUI.color = Color.white;
+        }
+    }
+
+    private void DrawPodiumCard(Rect r, Fighter f, int place, Color medal, float a, float s)
+    {
+        Color carCol = f.isPlayer ? Cyan : f.color;
+        // Glow behind the player's card.
+        if (f.isPlayer)
+        {
+            float pulse = 0.25f + 0.15f * Mathf.Sin(Time.unscaledTime * 4f);
+            Fill(new Rect(r.x - 8 * s, r.y - 8 * s, r.width + 16 * s, r.height + 16 * s), new Color(Cyan.r, Cyan.g, Cyan.b, pulse * a));
+        }
+        Fill(r, new Color(0.06f, 0.03f, 0.12f, 0.95f * a));
+        Fill(new Rect(r.x, r.y, r.width, 6 * s), WithA(medal, a));                    // medal-coloured top edge
+        Fill(new Rect(r.x, r.yMax - 10 * s, r.width, 10 * s), WithA(carCol, a));      // car colour along the bottom
+
+        // Big place number in the medal colour.
+        rPos.fontSize = Mathf.RoundToInt((place == 0 ? 84 : 66) * s);
+        Outlined(new Rect(r.x, r.y + 14 * s, r.width, 90 * s), Ordinal(place + 1), rPos, WithA(medal, a), 3f * s);
+
+        // Car colour disc and the driver's name.
+        float d = 34 * s;
+        Fill(new Rect(r.center.x - d / 2f, r.y + 112 * s, d, d * 0.5f), WithA(carCol, a));
+        rName.alignment = TextAnchor.MiddleCenter;
+        Outlined(new Rect(r.x, r.y + 140 * s, r.width, 44 * s), f.isPlayer ? "YOU" : f.name, rName,
+            WithA(f.isPlayer ? Cyan : Color.white, a), 2f * s);
+        rSmall.alignment = TextAnchor.MiddleCenter;
+        Outlined(new Rect(r.x, r.y + 184 * s, r.width, 30 * s), ResultText(f), rSmall, WithA(ResultColor(f), a), 1.5f * s);
+    }
+
+    private void DrawBar(Rect r, Fighter f, int index, float a, float s)
+    {
+        Color carCol = f.isPlayer ? Cyan : f.color;
+        if (f.isPlayer) Fill(new Rect(r.x - 4 * s, r.y - 4 * s, r.width + 8 * s, r.height + 8 * s), new Color(Cyan.r, Cyan.g, Cyan.b, 0.3f * a));
+        Fill(r, new Color(0.06f, 0.03f, 0.12f, 0.92f * a));
+        Fill(new Rect(r.x, r.y, 8 * s, r.height), WithA(carCol, a));                  // car colour stripe
+        rSmall.alignment = TextAnchor.MiddleLeft;
+        Outlined(new Rect(r.x + 24 * s, r.y, 70 * s, r.height), Ordinal(index + 1), rSmall, WithA(new Color(1f, 1f, 1f, 0.7f), a), 1f);
+        rName.alignment = TextAnchor.MiddleLeft;
+        Outlined(new Rect(r.x + 100 * s, r.y, r.width * 0.5f, r.height), f.isPlayer ? "YOU" : f.name, rName,
+            WithA(f.isPlayer ? Cyan : Color.white, a), 1.5f * s);
+        rSmall.alignment = TextAnchor.MiddleRight;
+        Outlined(new Rect(r.x, r.y, r.width - 24 * s, r.height), ResultText(f), rSmall, WithA(ResultColor(f), a), 1f);
+    }
+
+    private string ResultText(Fighter f) =>
+        f.alive ? (timeUp ? "SURVIVED" : AliveCount() == 1 ? "WINNER" : "STILL IN")
+                : $"OUT AT {(int)(f.outAt / 60f)}:{f.outAt % 60f:00.0}";
+
+    private static Color ResultColor(Fighter f) => f.alive ? new Color(0.35f, 1f, 0.5f) : new Color(1f, 0.45f, 0.4f);
+
+    private static Color WithA(Color c, float a) { c.a *= a; return c; }
+
+    private static float Ease(float x) { x = Mathf.Clamp01(x); return 1f - (1f - x) * (1f - x) * (1f - x); } // ease-out cubic
+
+    private static void Fill(Rect r, Color c)
+    {
+        Color keep = GUI.color;
+        GUI.color = c;
+        GUI.DrawTexture(r, Texture2D.whiteTexture);
+        GUI.color = keep;
+    }
+
+    private void BuildResultStyles(float s)
+    {
+        if (rName == null)
+        {
+            Font headline = Font.CreateDynamicFontFromOSFont(new[] { "Impact", "Arial Black", "Arial" }, 64);
+            rName = new GUIStyle(GUI.skin.label) { font = headline, clipping = TextClipping.Overflow };
+            rSmall = new GUIStyle(rName);
+            rPos = new GUIStyle(rName) { alignment = TextAnchor.MiddleCenter };
+            primaryBtn = ResultButton(new Color(1f, 0.82f, 0.1f), new Color(1f, 0.92f, 0.45f), Color.black);
+            secondaryBtn = ResultButton(new Color(0.14f, 0.08f, 0.22f), new Color(0.3f, 0.12f, 0.4f), Color.white);
+        }
+        rName.fontSize = Mathf.RoundToInt(32 * s);
+        rSmall.fontSize = Mathf.RoundToInt(22 * s);
+        primaryBtn.fontSize = secondaryBtn.fontSize = Mathf.RoundToInt(26 * s);
+    }
+
+    private static GUIStyle ResultButton(Color fill, Color hover, Color text)
+    {
+        var st = new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.BoldAndItalic, alignment = TextAnchor.MiddleCenter, border = new RectOffset(0, 0, 0, 0) };
+        st.normal.background = Solid(fill);
+        st.hover.background = Solid(hover);
+        st.active.background = Solid(hover * 0.85f);
+        st.normal.textColor = st.hover.textColor = st.active.textColor = text;
+        return st;
+    }
+
+    private static Texture2D Solid(Color c)
+    {
+        var t = new Texture2D(1, 1) { hideFlags = HideFlags.HideAndDontSave };
+        c.a = 1f;
+        t.SetPixel(0, 0, c);
+        t.Apply();
+        return t;
     }
 
     private static void Click(System.Action action)
