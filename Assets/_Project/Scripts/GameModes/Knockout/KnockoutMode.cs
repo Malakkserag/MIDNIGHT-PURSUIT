@@ -210,6 +210,7 @@ public class KnockoutMode : MonoBehaviour
                     n.StartsWith("Thruster") ? (new Color(1f, 0.5f, 0.12f), 0.5f, 0f, 6f) :
                     n.StartsWith("StripeYellow") ? (new Color(1f, 0.78f, 0.05f), 0.4f, 0f, 0.15f) :
                     n.StartsWith("StripeBlack") ? (new Color(0.03f, 0.03f, 0.03f), 0.4f, 0f, 0f) :
+                    n.StartsWith("PanelLine") ? (new Color(0.02f, 0.02f, 0.025f), 0.3f, 0f, 0f) :
                     (new Color(0.3f, 0.3f, 0.32f), 0.5f, 0f, 0f);
                 m.SetColor("_BaseColor", look.color);
                 m.SetFloat("_Smoothness", look.smooth);

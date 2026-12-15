@@ -27,6 +27,7 @@ COLORS = {  # preview colours in Blender only
     "Deck": (0.06, 0.06, 0.07, 1), "Hull": (0.03, 0.03, 0.04, 1), "Metal": (0.35, 0.36, 0.4, 1),
     "NeonCyan": (0.1, 0.9, 1.0, 1), "NeonPink": (1.0, 0.2, 0.8, 1), "Thruster": (1.0, 0.45, 0.1, 1),
     "StripeYellow": (1.0, 0.8, 0.05, 1), "StripeBlack": (0.02, 0.02, 0.02, 1), "Emblem": (1.0, 0.2, 0.8, 1),
+    "PanelLine": (0.015, 0.015, 0.02, 1),
 }
 
 
@@ -137,6 +138,27 @@ def build():
         parts.append(box(name + "_E", (t, SIZE, 0.08), (h - t / 2, 0, zz), material))
         parts.append(box(name + "_W", (t, SIZE, 0.08), (-h + t / 2, 0, zz), material))
 
+    # Panel lines: a grid of thin dark grooves on the deck, so it reads as metal plates, not one flat
+    # surface. They stop at the hazard stripes and are flush with the deck (decoration only).
+    inner = h - STRIPE_W
+    step = 5.5
+    k = 1
+    while k * step < inner:
+        for s in (-1, 1):
+            c = s * k * step
+            parts.append(box(f"PanelX_{k}_{s}", (inner * 2, 0.08, 0.01), (0, c, 0.006), "PanelLine"))
+            parts.append(box(f"PanelY_{k}_{s}", (0.08, inner * 2, 0.01), (c, 0, 0.006), "PanelLine"))
+        k += 1
+
+    # Small guide lights just inside the stripes, every 4 m, like runway lights.
+    spacing = 4.0
+    d = inner - 0.6
+    n_lights = int((2 * d) / spacing)
+    for i in range(n_lights + 1):
+        t = -d + i * (2 * d / n_lights)
+        for name, loc in (("N", (t, d, 0.02)), ("S", (t, -d, 0.02)), ("E", (d, t, 0.02)), ("W", (-d, t, 0.02))):
+            parts.append(box(f"GuideLight_{name}_{i}", (0.35, 0.35, 0.04), loc, "NeonCyan"))
+
     # Centre emblem: two neon rings and a cross, flush with the deck.
     parts.append(ring("EmblemOuter", 7.0, 6.4, 0.012, "Emblem"))
     parts.append(ring("EmblemInner", 3.2, 2.8, 0.012, "NeonCyan"))
@@ -168,21 +190,21 @@ def build():
     # Thrusters: one big engine in the middle and four small ones, glowing orange underneath.
     parts.append(cylinder("ThrusterMain", 4.0, 3.0, (0, 0, -THICK - 13.5), "Metal", 48))
     parts.append(cylinder("ThrusterMainGlow", 3.4, 0.3, (0, 0, -THICK - 15.1), "Thruster", 48))
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            x, y = sx * h * 0.62, sy * h * 0.62
-            parts.append(cylinder(f"Thruster_{sx}_{sy}", 1.6, 2.0, (x, y, -THICK - 3.5), "Metal", 24))
-            parts.append(cylinder(f"ThrusterGlow_{sx}_{sy}", 1.3, 0.2, (x, y, -THICK - 4.6), "Thruster", 24))
-
-    # Corner light pylons, just OUTSIDE the deck so they never block the cars.
+    # Corner towers, just OUTSIDE the deck so they never block the cars. Each one is a light pylon
+    # on top and an engine pod underneath (the corner engines used to sit inside the hull, hidden).
     for sx in (-1, 1):
         for sy in (-1, 1):
             x, y = sx * (h + 1.6), sy * (h + 1.6)
             parts.append(box(f"Pylon_{sx}_{sy}", (1.0, 1.0, 9.0), (x, y, 2.5), "Metal", bevel=0.1))
             parts.append(box(f"PylonLight_{sx}_{sy}", (1.2, 1.2, 0.6), (x, y, 7.3),
                              "NeonPink" if sx == sy else "NeonCyan"))
-            # Short arm connecting the pylon to the deck corner.
-            parts.append(box(f"PylonArm_{sx}_{sy}", (2.4, 0.6, 0.6), (x - sx * 1.2, y, -1.0), "Metal"))
+            # Two arms, one to each side of the deck corner, so every tower is symmetric.
+            parts.append(box(f"PylonArmX_{sx}_{sy}", (2.4, 0.6, 0.6), (x - sx * 1.2, y, -1.0), "Metal"))
+            parts.append(box(f"PylonArmY_{sx}_{sy}", (0.6, 2.4, 0.6), (x, y - sy * 1.2, -1.0), "Metal"))
+            # Engine pod under the tower: a metal housing with a glowing nozzle at the bottom.
+            parts.append(cylinder(f"Pod_{sx}_{sy}", 1.4, 3.2, (x, y, -3.6), "Metal", 24))
+            parts.append(cylinder(f"PodRing_{sx}_{sy}", 1.6, 0.3, (x, y, -2.3), "NeonPink" if sx == sy else "NeonCyan", 24))
+            parts.append(cylinder(f"PodGlow_{sx}_{sy}", 1.15, 0.2, (x, y, -5.25), "Thruster", 24))
 
     # Join everything into one object per material group would lose names; join all into one mesh
     # (one draw-friendly object) but keep the material slots.
