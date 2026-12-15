@@ -357,6 +357,12 @@ The Knockout first used a plain grey box as its platform (section 6.9). We repla
 
 **From Blender to Unity.** Blender and Unity use different axes (in Blender **Z** points up, in Unity **Y** points up) and can use different units. The script exports an **FBX** file with settings that convert both, so one Blender unit becomes one metre in Unity and the model arrives the right way up, with no rotation or scaling needed. Colours made in Blender, and especially glowing (emissive) materials, don't carry over to Unity's render pipeline reliably. So the game gives each part its real look **by the material's name**: for example, every material called `NeonCyan` becomes glowing cyan, `Metal` becomes shiny metal and `Deck` becomes glossy dark grey. The model is only what the player sees: the physics floor is still the invisible 44 m box, so the decorations can never change how the cars drive.
 
+**In the game.** With the night lighting and bloom from section 6.11, the neon edges, guide lights and corner towers glow in the dark, and the edge of the platform is easy to see from anywhere on the deck. The first in-game test showed that the centre emblem glowed so strongly that, close up, it hid the cars driving over it. So we gave the emblem its own materials (`Emblem`, `EmblemCyan`) with a much softer glow than the edge neon, which needs to stay bright because it marks the danger zone.
+
+![Arena in game: the start](Screenshots/63_arena_ingame_start.png)
+![Arena in game: the centre emblem (before softening its glow)](Screenshots/64_arena_ingame_emblem.webp)
+![Arena in game: the fight near the edge](Screenshots/65_arena_ingame_fight.png)
+
 Files: `Blender/build_knockout_arena.py` (the script), `Blender/KnockoutArena.blend` (editable model), `Assets/_Project/Resources/Knockout/KnockoutArena.fbx` (used by the game)
 
 ---

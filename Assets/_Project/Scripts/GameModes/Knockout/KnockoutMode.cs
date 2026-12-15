@@ -206,7 +206,8 @@ public class KnockoutMode : MonoBehaviour
                     n.StartsWith("Metal") ? (new Color(0.45f, 0.47f, 0.52f), 0.75f, 0.9f, 0f) :
                     n.StartsWith("NeonCyan") ? (new Color(0.15f, 0.9f, 1f), 0.5f, 0f, 4f) :
                     n.StartsWith("NeonPink") ? (new Color(1f, 0.25f, 0.8f), 0.5f, 0f, 4f) :
-                    n.StartsWith("Emblem") ? (new Color(1f, 0.25f, 0.8f), 0.5f, 0f, 2.5f) :
+                    n.StartsWith("EmblemCyan") ? (new Color(0.15f, 0.9f, 1f), 0.5f, 0f, 0.9f) :
+                    n.StartsWith("Emblem") ? (new Color(1f, 0.25f, 0.8f), 0.5f, 0f, 0.9f) :
                     n.StartsWith("Thruster") ? (new Color(1f, 0.5f, 0.12f), 0.5f, 0f, 6f) :
                     n.StartsWith("StripeYellow") ? (new Color(1f, 0.78f, 0.05f), 0.4f, 0f, 0.15f) :
                     n.StartsWith("StripeBlack") ? (new Color(0.03f, 0.03f, 0.03f), 0.4f, 0f, 0f) :

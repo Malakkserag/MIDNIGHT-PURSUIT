@@ -27,7 +27,7 @@ COLORS = {  # preview colours in Blender only
     "Deck": (0.06, 0.06, 0.07, 1), "Hull": (0.03, 0.03, 0.04, 1), "Metal": (0.35, 0.36, 0.4, 1),
     "NeonCyan": (0.1, 0.9, 1.0, 1), "NeonPink": (1.0, 0.2, 0.8, 1), "Thruster": (1.0, 0.45, 0.1, 1),
     "StripeYellow": (1.0, 0.8, 0.05, 1), "StripeBlack": (0.02, 0.02, 0.02, 1), "Emblem": (1.0, 0.2, 0.8, 1),
-    "PanelLine": (0.015, 0.015, 0.02, 1),
+    "PanelLine": (0.015, 0.015, 0.02, 1), "EmblemCyan": (0.1, 0.9, 1.0, 1),
 }
 
 
@@ -161,7 +161,7 @@ def build():
 
     # Centre emblem: two neon rings and a cross, flush with the deck.
     parts.append(ring("EmblemOuter", 7.0, 6.4, 0.012, "Emblem"))
-    parts.append(ring("EmblemInner", 3.2, 2.8, 0.012, "NeonCyan"))
+    parts.append(ring("EmblemInner", 3.2, 2.8, 0.012, "EmblemCyan"))
     parts.append(box("EmblemBarX", (12.0, 0.3, 0.02), (0, 0, 0.012), "Emblem"))
     parts.append(box("EmblemBarY", (0.3, 12.0, 0.02), (0, 0, 0.012), "Emblem"))
 
