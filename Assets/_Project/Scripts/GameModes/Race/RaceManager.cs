@@ -30,13 +30,20 @@ public class RaceManager : MonoBehaviour
     public static RaceManager Instance { get; private set; }
 
     public RaceState State { get; private set; } = RaceState.WaitingToStart;
-    public bool IsRacing => State == RaceState.Racing && GameState.IsPlaying;
+    /// <summary>Cars may drive: after GO (also after the player finished, so the rivals can finish too).</summary>
+    public bool IsRacing => (State == RaceState.Racing || State == RaceState.Finished) && GameState.IsPlaying;
     public RaceRoute Route => route;
     public RaceStartGrid StartGrid => startGrid;
     public SimpleCarController PlayerCar => playerCar;
 
     /// <summary>Seconds since GO (stops when the player finishes).</summary>
-    public float RaceTime { get; private set; }
+    public float RaceTime => State == RaceState.Finished ? playerFinishTime : clock;
+
+    /// <summary>Seconds since GO, still running after the player finishes (for the rivals' times).</summary>
+    public float Clock => clock;
+
+    private float clock;
+    private float playerFinishTime;
 
     /// <summary>Finish time of every car that has crossed the finish line, in finishing order.</summary>
     public IReadOnlyList<KeyValuePair<SimpleCarController, float>> FinishTimes => finishTimes;
@@ -108,6 +115,7 @@ public class RaceManager : MonoBehaviour
         if (GetComponent<MainMenu>() == null) gameObject.AddComponent<MainMenu>();   // start + pause menus
         if (GetComponent<RaceMinimap>() == null) gameObject.AddComponent<RaceMinimap>(); // zoomed to the race area
         if (GetComponent<RaceHUDView>() == null) gameObject.AddComponent<RaceHUDView>();         // position, time, speed
+        if (GetComponent<RaceResults>() == null) gameObject.AddComponent<RaceResults>();         // finish screen
         if (GetComponent<RaceDebugOverlay>() == null) gameObject.AddComponent<RaceDebugOverlay>(); // F1 testing list
         if (withTraffic &&GetComponent<TrafficManager>() == null) gameObject.AddComponent<TrafficManager>();
 
@@ -153,7 +161,8 @@ public class RaceManager : MonoBehaviour
                 break;
 
             case RaceState.Racing:
-                if (GameState.IsPlaying) RaceTime += Time.deltaTime;
+            case RaceState.Finished: // rivals are still racing after the player finishes
+                if (GameState.IsPlaying) clock += Time.deltaTime;
                 break;
         }
     }
@@ -172,7 +181,7 @@ public class RaceManager : MonoBehaviour
     private void Go()
     {
         State = RaceState.Racing;
-        RaceTime = 0f;
+        clock = 0f;
         if (playerCar != null) playerCar.PlayerControlled = true;
         goShownUntil = Time.time + 1f;
         Beep(beepHigh);
@@ -186,12 +195,13 @@ public class RaceManager : MonoBehaviour
 
     private void OnCarFinished(SimpleCarController car)
     {
-        float time = RaceTime;
+        float time = clock;
         finishTimes.Add(new KeyValuePair<SimpleCarController, float>(car, time));
         CarFinished?.Invoke(car, time, finishTimes.Count);
 
         if (car == playerCar)
         {
+            playerFinishTime = time;
             State = RaceState.Finished;
             // Let the car roll to a stop: no more keyboard control.
             playerCar.PlayerControlled = false;
