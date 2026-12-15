@@ -60,6 +60,22 @@ def box(name, size, loc, material, bevel=0.0):
     return o
 
 
+def beam(name, p1, p2, thickness, material):
+    """A square beam from point p1 to point p2."""
+    from mathutils import Vector
+    a, b = Vector(p1), Vector(p2)
+    d = b - a
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(a + b) / 2)
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = (thickness, thickness, d.length)
+    o.rotation_mode = "QUATERNION"
+    o.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(d.normalized())
+    bpy.ops.object.transform_apply(rotation=True, scale=True)
+    o.data.materials.append(mat(material))
+    return o
+
+
 def cylinder(name, r, depth, loc, material, verts=32, rot=(0, 0, 0)):
     bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=depth, location=loc, rotation=rot)
     o = bpy.context.active_object
@@ -135,13 +151,19 @@ def build():
     hull.data.materials.append(mat("Hull"))
     parts.append(hull)
 
-    # Hull ribs (metal beams) for detail.
-    for i in range(4):
-        a = i * math.pi / 2
-        x, y = math.cos(a) * h * 0.55, math.sin(a) * h * 0.55
-        rib = box(f"Rib_{i}", (1.2, h * 1.0, 1.2), (x, y, -THICK - 5), "Metal")
-        rib.rotation_euler = (math.radians(35), 0, a + math.pi / 2)
-        parts.append(rib)
+    # Hull ribs: metal beams running down the four sloped faces of the hull, from the deck's
+    # underside to the main engine. Each beam is placed between its two end points and turned to
+    # point from one to the other, so it always stays UNDER the deck (it never pokes through).
+    for sx, sy in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+        top = (sx * h * 0.92, sy * h * 0.92, -THICK - 0.4)
+        bottom = (sx * h * 0.28, sy * h * 0.28, -THICK - 12.0)
+        parts.append(beam(f"Rib_{sx}_{sy}", top, bottom, 0.9, "Metal"))
+    # A metal frame under the deck edge, so the deck looks like it sits on a structure.
+    for name, size, loc in (("FrameN", (SIZE * 0.96, 0.8, 0.8), (0, h * 0.96 - 0.4, -THICK - 0.4)),
+                            ("FrameS", (SIZE * 0.96, 0.8, 0.8), (0, -h * 0.96 + 0.4, -THICK - 0.4)),
+                            ("FrameE", (0.8, SIZE * 0.96, 0.8), (h * 0.96 - 0.4, 0, -THICK - 0.4)),
+                            ("FrameW", (0.8, SIZE * 0.96, 0.8), (-h * 0.96 + 0.4, 0, -THICK - 0.4))):
+        parts.append(box(name, size, loc, "Metal"))
 
     # Thrusters: one big engine in the middle and four small ones, glowing orange underneath.
     parts.append(cylinder("ThrusterMain", 4.0, 3.0, (0, 0, -THICK - 13.5), "Metal", 48))
