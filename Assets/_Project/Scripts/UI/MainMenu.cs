@@ -35,7 +35,7 @@ public class MainMenu : MonoBehaviour
             if (showPauseHowTo || showOptions) { showPauseHowTo = false; showOptions = false; } // Esc backs out first
             else GameState.Resume();
         }
-        else if (GameState.Current == GameState.State.Menu) { showHowTo = false; showOptions = false; }
+        else if (GameState.Current == GameState.State.Menu) { showHowTo = false; showOptions = false; showModeSelect = false; }
     }
 
     private static bool EscapePressed()
@@ -83,8 +83,14 @@ public class MainMenu : MonoBehaviour
             return;
         }
 
+        if (showModeSelect)
+        {
+            DrawModeSelect(y + 150);
+            return;
+        }
+
         float by = y + 170;
-        if (Btn(new Rect(cx - 140, by, 280, 60), "PLAY", button)) GameState.StartGame();
+        if (Btn(new Rect(cx - 140, by, 280, 60), "PLAY", button)) showModeSelect = true;
         if (Btn(new Rect(cx - 140, by + 75, 280, 60), "HOW TO PLAY", button)) showHowTo = true;
         if (Btn(new Rect(cx - 140, by + 150, 280, 60), "OPTIONS", button)) showOptions = true;
         if (Btn(new Rect(cx - 140, by + 225, 280, 60), "QUIT", button)) GameState.Quit();
@@ -92,6 +98,70 @@ public class MainMenu : MonoBehaviour
         float best = GameState.BestEscapeTime;
         GUI.Label(new Rect(0, by + 305, Screen.width, 30),
             best > 0f ? $"Best escape: {best:0.0}s" : "No record yet — set one!", subtitle);
+    }
+
+    // ---------- Mode select: one card per game mode ----------
+    private bool showModeSelect;
+    private GUIStyle cardTitle, cardBody, cardTag;
+
+    private void DrawModeSelect(float top)
+    {
+        if (cardTitle == null)
+        {
+            cardTitle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.BoldAndItalic, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+            cardBody = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, wordWrap = true };
+            cardBody.normal.textColor = new Color(0.85f, 0.9f, 1f);
+            cardTag = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+        }
+
+        GameModes.Info[] modes = GameModes.All;
+        float gap = 24f;
+        float cardW = Mathf.Min(300f, (Screen.width - 80f - gap * (modes.Length - 1)) / modes.Length);
+        float cardH = Mathf.Min(300f, Screen.height - top - 120f);
+        float s = cardW / 300f;
+        cardTitle.fontSize = Mathf.RoundToInt(28 * s);
+        cardBody.fontSize = Mathf.RoundToInt(17 * s);
+        cardTag.fontSize = Mathf.RoundToInt(18 * s);
+
+        GUI.Label(new Rect(0, top - 10, Screen.width, 40), "CHOOSE A MODE", subtitle);
+
+        float totalW = modes.Length * cardW + (modes.Length - 1) * gap;
+        float x = (Screen.width - totalW) / 2f, y = top + 40f;
+        for (int i = 0; i < modes.Length; i++)
+        {
+            GameModes.Info m = modes[i];
+            bool available = GameModes.IsAvailable(m);
+            Rect card = new Rect(x + i * (cardW + gap), y, cardW, cardH);
+            bool hover = available && card.Contains(Event.current.mousePosition);
+
+            // Card: dark panel, coloured top bar, brighter + coloured border on hover.
+            Fill(card, new Color(0.04f, 0.04f, 0.08f, hover ? 0.95f : 0.85f));
+            Color accent = available ? m.color : new Color(0.45f, 0.45f, 0.5f);
+            Fill(new Rect(card.x, card.y, card.width, 8f * s), accent);
+            if (hover)
+            {
+                Fill(new Rect(card.x, card.yMax - 3, card.width, 3), accent);
+                Fill(new Rect(card.x, card.y, 3, card.height), accent);
+                Fill(new Rect(card.xMax - 3, card.y, 3, card.height), accent);
+            }
+
+            cardTitle.normal.textColor = available ? m.color : new Color(0.6f, 0.6f, 0.65f);
+            GUI.Label(new Rect(card.x + 10, card.y + 25 * s, card.width - 20, 70 * s), m.title, cardTitle);
+            GUI.Label(new Rect(card.x + 16, card.y + 105 * s, card.width - 32, 110 * s), m.description, cardBody);
+
+            cardTag.normal.textColor = available ? Color.white : new Color(1f, 1f, 1f, 0.45f);
+            GUI.Label(new Rect(card.x, card.yMax - 60 * s, card.width, 40 * s),
+                available ? (hover ? ">  PLAY  <" : "PLAY") : "COMING SOON", cardTag);
+
+            if (available && GUI.Button(card, GUIContent.none, GUIStyle.none))
+            {
+                AudioManager.PlayUI(ProcAudio.Click, 0.8f);
+                showModeSelect = false;
+                GameModes.Start(m);
+            }
+        }
+
+        if (Btn(new Rect(Screen.width / 2f - 100, y + cardH + 30, 200, 50), "BACK", button)) showModeSelect = false;
     }
 
     private void DrawHowTo(float cx, float y)

@@ -26,6 +26,9 @@ public static class GameState
         Time.timeScale = 1f;
     }
 
+    /// <summary>The next scene that loads starts playing straight away (used by GameModes).</summary>
+    public static void StartOnNextLoad() => skipMenuOnNextLoad = true;
+
     public static void StartGame()
     {
         Current = State.Playing;
