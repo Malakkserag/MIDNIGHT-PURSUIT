@@ -436,6 +436,11 @@ We previewed the texture with the same maths outside Unity before using it:
 
 To match the sky, the main light becomes a low **orange sun** about 8° above the horizon with soft shadows, the ambient light uses three bands (purple from above, orange from the horizon, dark plum from below), and warm orange **fog** fades the distance. The glossy clear-coat cars reflect this sky, which is a big part of why they look solid and three-dimensional.
 
+The final result in the game: the sunset sky with clouds, the low sun, the neon arena, and the cars with their LED lights, light bars, multi-spoke rims and coloured underglow.
+
+![Knockout at sunset: the new cars](Screenshots/74_knockout_sunset_cars.webp)
+![Knockout at sunset: the fight](Screenshots/75_knockout_sunset_fight.png)
+
 ---
 
 ## 7. Code structure
