@@ -150,9 +150,29 @@ public class KnockoutMode : MonoBehaviour
         floor.transform.localScale = new Vector3(arenaSize, platformThickness, arenaSize);
         floor.GetComponent<Renderer>().material.color = new Color(0.22f, 0.22f, 0.26f);
 
-        // Neon strips along the edges so you can see where the platform ends.
         float h = arenaSize / 2f;
         Color neon = new Color(0.25f, 0.9f, 1f);
+
+        // The arena model made in Blender (Resources/Knockout/KnockoutArena). The grey box stays as the
+        // invisible physics floor; the model is only what you see. Its deck top is at its origin.
+        GameObject model = Resources.Load<GameObject>("Knockout/KnockoutArena");
+        if (model != null)
+        {
+            GameObject a = Instantiate(model, arena.transform, false);
+            a.name = "ArenaModel";
+            foreach (Collider c in a.GetComponentsInChildren<Collider>()) Destroy(c);
+            ApplyArenaMaterials(a);
+            floor.GetComponent<Renderer>().enabled = false;
+            AddLight(new Vector3(0f, 30f, 0f), Color.white, 90f, 6f);
+            AddLight(new Vector3(h + 1.6f, 7f, h + 1.6f), new Color(1f, 0.3f, 0.8f), 35f, 5f);
+            AddLight(new Vector3(-h - 1.6f, 7f, h + 1.6f), neon, 35f, 5f);
+            AddLight(new Vector3(h + 1.6f, 7f, -h - 1.6f), neon, 35f, 5f);
+            AddLight(new Vector3(-h - 1.6f, 7f, -h - 1.6f), new Color(1f, 0.3f, 0.8f), 35f, 5f);
+            AddLight(new Vector3(0f, -16f, 0f), new Color(1f, 0.5f, 0.15f), 25f, 8f); // thruster glow
+            return;
+        }
+
+        // No model: temporary look. Neon strips along the edges so you can see where the platform ends.
         EdgeStrip(new Vector3(0f, 0.05f, h - 0.3f), new Vector3(arenaSize, 0.1f, 0.6f), neon);
         EdgeStrip(new Vector3(0f, 0.05f, -h + 0.3f), new Vector3(arenaSize, 0.1f, 0.6f), neon);
         EdgeStrip(new Vector3(h - 0.3f, 0.05f, 0f), new Vector3(0.6f, 0.1f, arenaSize), neon);
@@ -164,6 +184,46 @@ public class KnockoutMode : MonoBehaviour
         AddLight(new Vector3(-h, 8f, h), new Color(1f, 0.3f, 0.8f), 35f, 4f);
         AddLight(new Vector3(h, 8f, -h), new Color(1f, 0.3f, 0.8f), 35f, 4f);
         AddLight(new Vector3(-h, 8f, -h), neon, 35f, 4f);
+    }
+
+    /// <summary>
+    /// Gives the Blender model's materials their real look by NAME (Blender's colours don't carry
+    /// over to URP reliably, and emission never does): glossy dark deck, metal, glowing neon.
+    /// </summary>
+    private static void ApplyArenaMaterials(GameObject model)
+    {
+        Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+        foreach (Renderer r in model.GetComponentsInChildren<Renderer>())
+        {
+            Material[] mats = r.sharedMaterials;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                string n = mats[i] != null ? mats[i].name : "";
+                var m = new Material(lit != null ? lit : mats[i].shader) { name = n };
+                (Color color, float smooth, float metal, float glow) look =
+                    n.StartsWith("Deck") ? (new Color(0.1f, 0.1f, 0.12f), 0.7f, 0.2f, 0f) :
+                    n.StartsWith("Hull") ? (new Color(0.06f, 0.06f, 0.08f), 0.5f, 0.8f, 0f) :
+                    n.StartsWith("Metal") ? (new Color(0.45f, 0.47f, 0.52f), 0.75f, 0.9f, 0f) :
+                    n.StartsWith("NeonCyan") ? (new Color(0.15f, 0.9f, 1f), 0.5f, 0f, 4f) :
+                    n.StartsWith("NeonPink") ? (new Color(1f, 0.25f, 0.8f), 0.5f, 0f, 4f) :
+                    n.StartsWith("Emblem") ? (new Color(1f, 0.25f, 0.8f), 0.5f, 0f, 2.5f) :
+                    n.StartsWith("Thruster") ? (new Color(1f, 0.5f, 0.12f), 0.5f, 0f, 6f) :
+                    n.StartsWith("StripeYellow") ? (new Color(1f, 0.78f, 0.05f), 0.4f, 0f, 0.15f) :
+                    n.StartsWith("StripeBlack") ? (new Color(0.03f, 0.03f, 0.03f), 0.4f, 0f, 0f) :
+                    (new Color(0.3f, 0.3f, 0.32f), 0.5f, 0f, 0f);
+                m.SetColor("_BaseColor", look.color);
+                m.SetFloat("_Smoothness", look.smooth);
+                m.SetFloat("_Metallic", look.metal);
+                if (look.glow > 0f)
+                {
+                    m.EnableKeyword("_EMISSION");
+                    m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                    m.SetColor("_EmissionColor", look.color * look.glow);
+                }
+                mats[i] = m;
+            }
+            r.sharedMaterials = mats;
+        }
     }
 
     private void EdgeStrip(Vector3 localPos, Vector3 size, Color color)
