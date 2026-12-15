@@ -430,6 +430,12 @@ Problems found by rendering test images before going into Unity, and fixed: whee
 
 **Making the AI fall too.** In testing, only the player ever fell. The AI drivers looked ahead for the edge from far away and braked early, and, unlike the player, they **kept steering and braking even right after being rammed**, so a hit could never push them off. Now a rammed AI car loses control for the same short moment as the player (it slides with the hit), and its edge awareness is shorter (it looks 0.75 s ahead instead of 1.3 s, and keeps 3 m from the edge instead of 6 m). The AI fights more like a human driver and can be knocked off.
 
+**Fixing a passive AI.** After that change the AI cars stopped attacking and just waited to be pushed. The cause was in the stun timer: it only counted down while the car's wheels were on the ground, so cars that were bumped into the air stayed "stunned", and therefore without control, for much too long. The timer now always counts down, and an AI car only gives up control while it is actually sliding fast from a hit. The AI was also made more aggressive: it is a little faster, and when it gets within 12 m of its victim it **charges** at 25% more speed to land a real hit.
+
+![The match clock](Screenshots/84_knockout_timer.webp)
+![Leaderboard after a win](Screenshots/85_leaderboard_win.webp)
+![Leaderboard after falling](Screenshots/86_leaderboard_out.webp)
+
 ### 6.16 A sunset sky for the Knockout
 
 The Chase keeps its midnight sky, but the Knockout, high above the city, is fought at **sunset**.

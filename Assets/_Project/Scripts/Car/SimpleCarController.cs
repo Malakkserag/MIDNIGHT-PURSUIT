@@ -145,6 +145,9 @@ public class SimpleCarController : MonoBehaviour
 
     private void FixedUpdate()
     {
+        // BUG FIX (Knockout AI stopped attacking): the stun used to count down only while the wheels were on
+        // the ground, so cars bumped into the air stayed 'stunned' (no control) for far too long.
+        if (stunTimer > 0f) stunTimer -= Time.fixedDeltaTime;
         IsGrounded = CheckGrounded();
         bool upright = transform.up.y > 0.7f;
 
@@ -176,11 +179,7 @@ public class SimpleCarController : MonoBehaviour
             // Grip: remove part of the sideways velocity
             Vector3 sideways = Vector3.Dot(rb.linearVelocity, transform.right) * transform.right;
             float currentGrip = handbrake ? grip * 0.3f : grip;
-            if (stunTimer > 0f)
-            {
-                stunTimer -= Time.fixedDeltaTime;
-                currentGrip *= 0.05f; // just got rammed: slide with the hit instead of cancelling it
-            }
+            if (stunTimer > 0f) currentGrip *= 0.05f; // just got rammed: slide with the hit instead of cancelling it
             rb.AddForce(-sideways * currentGrip, ForceMode.VelocityChange);
 
             // Downforce: faster = pressed harder onto the road, so kerbs don't launch the car.

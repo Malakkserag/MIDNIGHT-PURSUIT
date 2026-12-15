@@ -8,8 +8,8 @@ using UnityEngine;
 [RequireComponent(typeof(SimpleCarController))]
 public class KnockoutAI : MonoBehaviour
 {
-    [SerializeField] private float topSpeed = 18f;      // ~65 km/h: fast enough to hurt on a small arena
-    [SerializeField] private float accel = 12f;
+    [SerializeField] private float topSpeed = 21f;      // ~76 km/h: fast enough to hurt on a small arena
+    [SerializeField] private float accel = 15f;
     [Tooltip("How far ahead (s) the car looks to see if it's about to leave the platform.")]
     [SerializeField] private float edgeLookAhead = 0.75f;
     [Tooltip("Keep this far (m) inside the platform edge.")]
@@ -55,7 +55,7 @@ public class KnockoutAI : MonoBehaviour
 
         // Just got rammed: like the player, the car has no control for a moment and slides with the
         // hit (it used to keep braking and steering away from the edge, so only the player ever fell).
-        if (car.IsStunned)
+        if (car.IsStunned && rb.linearVelocity.magnitude > 4f) // only while actually sliding from the hit
         {
             car.SetInput(0f, 0f, false);
             return;
@@ -64,6 +64,9 @@ public class KnockoutAI : MonoBehaviour
         Vector3 aim = target.position;
         Rigidbody targetRb = target.GetComponent<Rigidbody>();
         if (targetRb != null) aim += targetRb.linearVelocity * 0.3f; // aim where it's going
+        // Close to the victim: CHARGE straight at it, faster, to land a real hit.
+        bool charging = Vector3.Distance(transform.position, target.position) < 12f;
+        car.SetMaxSpeed(charging ? topSpeed * 1.25f : topSpeed);
 
         // Edge safety: if our path is about to leave the platform, head back to the middle and brake.
         Vector3 predicted = rb.position + rb.linearVelocity * edgeLookAhead;
