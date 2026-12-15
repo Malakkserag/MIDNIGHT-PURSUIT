@@ -180,7 +180,7 @@ public class PoliceHelicopter : MonoBehaviour
         // top of the screen), and leading the car by its speed so it doesn't fall behind.
         Rigidbody trb = target.GetComponent<Rigidbody>();
         Vector3 lead = trb != null ? Vector3.ProjectOnPlane(trb.linearVelocity, Vector3.up) * 0.35f : Vector3.zero;
-        Vector3 goal = target.position + flatFwd * 20f + flatRight * 10f + Vector3.up * 18f + lead;
+        Vector3 goal = target.position + flatFwd * 28f + flatRight * 9f + Vector3.up * 11f + lead; // low and further ahead: sits in the middle of the view
         transform.position = Vector3.SmoothDamp(transform.position, goal, ref velocity, 0.6f, 160f); // faster than any car
         Vector3 look = target.position - transform.position; look.y = 0f;
         if (look.sqrMagnitude > 1f)
