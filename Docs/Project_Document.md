@@ -312,6 +312,10 @@ The working version uses **post-processing**, which means effects applied to the
 
 The setting is saved with `PlayerPrefs` like the other options. Because post-processing only works when the camera allows it, the script also switches it on for the main camera.
 
+The difference is clear in the start menu: the streets, buildings and trees are now readable, while the scene still looks like night, and the red police light glows on the road thanks to bloom.
+
+![Brighter start menu](Screenshots/57_brighter_start_menu.png)
+
 ### 6.12 Making the cars look 3D
 
 The cars looked **flat, almost like a 2D game**. The car models use one **matte** material (smoothness 0.3, not metallic), so light spreads evenly over the body without any highlights, and the eye can't read the car's curves.
@@ -319,6 +323,10 @@ The cars looked **flat, almost like a 2D game**. The car models use one **matte*
 Real car paint is glossy and reflects its surroundings, so we gave every car (player, police, traffic and Knockout cars) a copy of its material with **high smoothness (0.82)** and **some metallic (0.45)**. Glossy surfaces show sharp **specular highlights**, the bright spots where a light reflects towards the camera. These highlights move over the body as the car turns, which shows its shape. Tyres and lights are skipped so they don't turn into shiny metal, and the original material files are left unchanged.
 
 Glossy paint also needs something to reflect, or it just reflects the dark sky. We added a **realtime reflection probe**: a hidden camera that captures the surroundings into a **cube map** (six images: up, down, left, right, front and back). The probe follows the main camera, so the cars reflect the real street lights and buildings around them. To keep it fast, it uses a low resolution (128 pixels per face) and updates only one face per frame.
+
+In the result below, the blue car's body now shows bright highlights and darker sides, so its shape reads as a real 3D object. The brighter picture also shows the road surface, the lane markings and the street lights clearly.
+
+![Brighter picture and glossy car](Screenshots/58_brighter_glossy_car.png)
 
 Source: `Assets/_Project/Scripts/Core/SceneBrightness.cs`, `Assets/_Project/Scripts/VFX/CarShine.cs`
 
