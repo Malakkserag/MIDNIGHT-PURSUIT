@@ -62,6 +62,11 @@ public class MainMenu : MonoBehaviour
                      (showModeSelect ? "/mode" : "") + (showPauseHowTo ? "/phow" : "");
         if (now != screen) { screen = now; openedAt = Time.unscaledTime; }
 
+        if (!introDone && GameState.Current != GameState.State.Menu && !introStateLogged)
+        {
+            introStateLogged = true;
+            Debug.Log($"[Intro] skipped because the game state is {GameState.Current}");
+        }
         if (!introDone && GameState.Current == GameState.State.Menu)
         {
             DrawIntro();
@@ -78,7 +83,7 @@ public class MainMenu : MonoBehaviour
 
     // ------------------------------------------------------------------ intro screen
     // Shown once when the game starts (not after Retry / Main Menu): a black screen where neon lines
-    // sweep in, the title appears with a glow, then the team's names and "PRESS ANY KEY". Stays on screen
+    // sweep in, the title appears with a glow, then the team's names and "CLICK TO START". Stays on screen
     // until the player clicks or presses a key, then fades into the start menu.
 
     private static bool introDone;
@@ -96,23 +101,33 @@ public class MainMenu : MonoBehaviour
     {
         if (introStart < 0f)
         {
-            if (Time.unscaledDeltaTime < 0.1f && ++smoothFrames >= 5) introStart = Time.unscaledTime;
+            if (Time.unscaledDeltaTime < 0.1f && ++smoothFrames >= 5)
+            {
+                introStart = Time.unscaledTime;
+                Debug.Log("[Intro] started");
+            }
             return;
         }
         if (introEndAt >= 0f || Time.unscaledTime - introStart < 1.5f) return;
-        if (AnyRealInput()) introEndAt = Time.unscaledTime;
+        string why = ClickReason();
+        if (why != null)
+        {
+            introEndAt = Time.unscaledTime;
+            Debug.Log($"[Intro] closed by {why} at {Time.unscaledTime - introStart:0.00}s");
+        }
     }
 
     private int smoothFrames;
+    private bool introStateLogged;
 
-    private static bool AnyRealInput()
+    /// <summary>A real left mouse click on the game screen (the intro waits for this only).</summary>
+    private static string ClickReason()
     {
 #if ENABLE_INPUT_SYSTEM
-        bool key = Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame;
-        bool click = Mouse.current != null && (Mouse.current.leftButton.wasPressedThisFrame || Mouse.current.rightButton.wasPressedThisFrame);
-        return key || click;
+        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) return "left mouse click";
+        return null;
 #else
-        return Input.anyKeyDown;
+        return Input.GetMouseButtonDown(0) ? "left mouse click" : null;
 #endif
     }
 
@@ -131,6 +146,7 @@ public class MainMenu : MonoBehaviour
         if (fadeOut >= 1f)
         {
             introDone = true;
+            Debug.Log("[Intro] finished fading out");
             openedAt = Time.unscaledTime; // the start menu then animates in
             return;
         }
@@ -162,7 +178,7 @@ public class MainMenu : MonoBehaviour
 
         // "Press any key", pulsing, under the names.
         float press = NeonUI.Appear(t, 5.0f, 0.8f) * a * (0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 4f));
-        NeonUI.Outlined(new Rect(0, H - 90 * s, W, 34 * s), "PRESS ANY KEY", NeonUI.Head(24), NeonUI.WithA(NeonUI.Yellow, press), 1.5f);
+        NeonUI.Outlined(new Rect(0, H - 90 * s, W, 34 * s), "CLICK TO START", NeonUI.Head(24), NeonUI.WithA(NeonUI.Yellow, press), 1.5f);
     }
 
     // ------------------------------------------------------------------ start menu
