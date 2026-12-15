@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// Chase-mode gameplay that grows the longer the player escapes:
 /// - WANTED LEVEL (1 to 5 stars, one more every 40 s of escape time), shown under the timer. Each
-///   level makes every police car 6% faster; at 3 and 5 stars an extra interceptor joins; at 3 stars
+///   level makes every police car 6% faster; at 3 and 5 stars an extra interceptor joins; at 2 stars
 ///   the police HELICOPTER arrives and follows the player with a spotlight.
 /// - NEAR MISS bonus: passing very close to a traffic car at speed without touching it gives +2 s of
 ///   escape time and a "NEAR MISS!" message.
@@ -64,7 +64,7 @@ public class WantedSystem : MonoBehaviour
                 PoliceSpawner spawner = GetComponent<PoliceSpawner>();
                 if (spawner != null) spawner.SpawnExtra();
             }
-            if (stars >= 3 && !heliSpawned)
+            if (stars >= 2 && !heliSpawned)
             {
                 heliSpawned = true;
                 PoliceHelicopter.Spawn(player);
