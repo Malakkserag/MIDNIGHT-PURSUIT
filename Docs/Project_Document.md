@@ -8,7 +8,7 @@
 
 **Midnight Pursuit** is a 3D arcade driving game set in a city at night. The player drives a sports car while police cars hunt them through the streets. Every time a police car rams the player, the **BUSTING** meter fills up, and when it is full the player is busted and the run ends. The goal is to stay free for as long as possible. The **escape time** is the score, and the best time is saved on the computer, so players can try to beat their own record.
 
-The game is planned to have several **modes** that share the same city and the same driving: the original **Chase** mode (finished), a **Race** mode and a **You Are the Police** mode. Players choose a mode from a menu when the game starts.
+The game is planned to have several **modes** that share the same city and the same driving: the original **Chase** mode, a **Knockout** mode (both finished), a **Race** mode and a **You Are the Police** mode. Players choose a mode from a menu when the game starts.
 
 We chose a driving game because it uses many parts of computer graphics at once: 3D models and transformations, cameras and projections, lighting at night, physics, particles, and drawing with low-level graphics calls (the OpenGL radar, section 3).
 
@@ -251,6 +251,45 @@ Each new mode will live in its own scene (`Mode_Race` and `Mode_Police`). The li
 
 ![Mode select screen](Screenshots/51_mode_select_screen.webp)
 
+### 6.9 Knockout mode
+
+**Knockout** is a new mode where the goal is not to escape, but to survive a fight. The player and five AI cars start on a platform floating high above the city at night. Every car tries to **push the others off the edge**, and the **last car still on the platform wins**. It appears as a fourth, pink card on the mode select screen.
+
+![Mode select with Knockout](Screenshots/52_mode_select_knockout.webp)
+
+**The arena.** When the mode starts, the game switches off everything that belongs to the chase (police cars, traffic, pickups, minimap and radar) and builds the arena in code, about 150 m above the player's starting point, so the lights of the city are visible far below. For now the arena is a temporary grey platform: a flat square box (64 m per side) with glowing neon strips along its edges, so the player can always see where the platform ends, plus a white light above the middle and coloured lights at the corners. The rest of the code only needs three things from the arena: its **centre**, its **size** and the **height of its top surface**. This means the grey box can later be replaced by a real arena model without changing the game logic.
+
+**The start.** The six cars are placed evenly on a circle around the middle of the platform, all facing the centre. A big **3 - 2 - 1** countdown appears with the hint "Push the others off the platform!". During the countdown nobody can move, then **GO!** releases all cars at the same moment, so the start is fair.
+
+![Knockout countdown](Screenshots/53_knockout_countdown.png)
+![Knockout GO](Screenshots/54_knockout_go.png)
+
+**Making pushes work.** With the normal driving physics, ramming another car barely moved it. The reason is the grip system from section 2.1: every physics step, a car cancels most of its sideways sliding, so a sideways hit is absorbed almost immediately. To make pushes feel right we added two things:
+
+- **A push on impact (`KnockoutBumper`).** When one car drives *into* another, the hit car is shoved away from it, with a small upward hop. The push is stronger the faster the attacker was moving towards it, so a full-speed ram sends a car flying while a light bump does almost nothing. Only the car that drives into the other one pushes. Without this check, both cars would push each other equally on every touch.
+- **Losing grip for a moment.** The car that was hit loses almost all of its tyre grip for about half a second, so it slides with the hit instead of stopping dead. This is the moment where it can be pushed off the edge.
+
+These values took several rounds of play-testing to tune. In the first version the pushes were far too strong and cars flew off at every touch. In the second they were too weak. The current values are in between.
+
+**Falling off is final.** In the chase mode, a car that flies through the air for more than 1.5 seconds is automatically put back on the road, so it never gets lost. In Knockout this would have made falling off impossible, so this recovery is turned off for cars flying through the air. Cars that only flip over on the platform are still put back on their wheels. A car is **out** as soon as it drops 6 m below the platform's top surface, and a message in that car's colour appears, for example **"RED IS OUT!"**. The counter at the top of the screen shows how many cars are left.
+
+**The AI drivers (`KnockoutAI`).** Each AI car repeats a simple loop:
+
+1. **Choose a target.** Every few seconds it picks a car to attack. Closer cars are preferred, and a car that is already being chased by other AI cars is less attractive. In the first version the AI preferred to attack the player, so all five cars ganged up on the player and never fought each other. Spreading the attacks makes the AI cars crash into each other too, which makes the fight feel alive.
+2. **Aim ahead.** It steers towards where the target is *going*, not where it is now, so it actually hits moving cars.
+3. **Protect itself.** It predicts where it will be about one second from now. If that point is too close to the edge, it stops attacking, brakes and turns back towards the middle. Without this, the AI cars drove off the edge on their own.
+4. **Get unstuck.** If it hasn't moved for a while (for example pressed against another car), it reverses for a moment. If its target is behind it, it does a quick reverse turn.
+
+The AI cars are slower than the player (about 65 km/h against 94 km/h), which gives the player a fair chance even when several cars attack together.
+
+![Knockout ramming](Screenshots/55_knockout_ramming.png)
+
+**The end.** When only the player is left, the screen shows **YOU WIN!**. If the player falls, it shows **YOU'RE OUT!** with their final place (for example "6th of 6"). Both screens have **PLAY AGAIN** and **MAIN MENU** buttons. The chosen mode is remembered when the scene restarts, so PLAY AGAIN starts a new Knockout match straight away.
+
+![Knockout — you're out](Screenshots/56_knockout_youre_out.webp)
+
+Source: `Assets/_Project/Scripts/GameModes/Knockout/` (`KnockoutMode`, `KnockoutAI`, `KnockoutBumper`)
+
 ---
 
 ## 7. Code structure
@@ -266,6 +305,7 @@ All game code is in `Assets/_Project/Scripts/`, grouped into folders by what it 
 | `Gameplay/` | `Pickup`, `PickupSpawner` | Power-ups and on-screen messages |
 | `UI/` | `RaceHUD`, `MainMenu`, `GLRadar`, `Minimap` | HUD, menus/options/mode select, OpenGL radar, minimap |
 | `Core/` | `GameState`, `GameSettings`, `GameModes` | Game flow (Menu → Playing ⇄ Paused → Busted), saved settings, list of game modes |
+| `GameModes/Knockout/` | `KnockoutMode`, `KnockoutAI`, `KnockoutBumper` | Knockout arena, countdown, eliminations and result screen; rival AI; ramming pushes |
 | `Editor/` | `CarModelSwapper`, `CityChaseSetup`, `PoliceNavMeshBaker`, `TestTrackBuilder` | Editor tools for building the scenes |
 
 `RaceHUD` adds all the runtime systems automatically when the game starts (minimap, radar, audio, pickups, traffic, police spawner and menus), so a scene only needs the player car, a police car and the HUD, and everything else sets itself up. This makes it easy to create new scenes for the other game modes.
