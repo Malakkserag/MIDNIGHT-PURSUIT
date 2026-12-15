@@ -513,6 +513,9 @@ We considered building a new city for the Chase, but the police and traffic AI a
 
 ![The searchlight covering the screen (before the fix)](Screenshots/97_helicopter_beam_problem.webp)
 ![Five stars, the minimap and the police](Screenshots/98_five_stars_helicopter.webp)
+![The helicopter warning card and its searchlight](Screenshots/100_helicopter_warning.webp)
+
+The beam still looked solid in that test, for the same reason as the square smoke (the URP particle shader created in code ignores transparency), so it was switched to the sprite shader too, which follows the fading vertex colours.
 - **Near miss:** passing very close beside a traffic car at speed without touching it gives **+2 seconds** of escape time and a "NEAR MISS!" message. The car's position is checked in the player's local space, to know whether it is beside or behind, and a touch during the pass cancels the bonus.
 
 ### 6.19 A sunset sky for the Knockout

@@ -113,17 +113,10 @@ public class PoliceHelicopter : MonoBehaviour
         var mf = beam.gameObject.AddComponent<MeshFilter>();
         mf.sharedMesh = ConeMesh(24);
         var mr = beam.gameObject.AddComponent<MeshRenderer>();
-        var bm = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
-        bm.SetFloat("_Surface", 1f);
-        bm.SetFloat("_Blend", 2f); // additive: the beam brightens what is behind it
-        bm.SetOverrideTag("RenderType", "Transparent");
-        bm.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-        bm.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.One);
-        bm.SetInt("_ZWrite", 0);
-        bm.SetInt("_Cull", (int)UnityEngine.Rendering.CullMode.Off);
-        bm.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        // Sprites/Default blends by the vertex colours' alpha, so the cone fades from the lamp to the
+        // ground (the URP particle shader, created in code, ignored the transparency and looked solid).
+        var bm = new Material(Shader.Find("Sprites/Default")) { color = new Color(0.75f, 0.85f, 1f, 1f) };
         bm.renderQueue = 3100;
-        bm.SetColor("_BaseColor", new Color(0.75f, 0.85f, 1f, 1f)); // brightness comes from the vertex colours
         mr.sharedMaterial = bm;
         mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
@@ -166,8 +159,8 @@ public class PoliceHelicopter : MonoBehaviour
             tris[i * 3 + 2] = (i + 1) % seg + 1;
         }
         var cols = new Color[seg + 1];
-        cols[0] = new Color(1f, 1f, 1f, 0.35f);                                  // bright at the lamp
-        for (int i = 1; i <= seg; i++) cols[i] = new Color(1f, 1f, 1f, 0.03f);   // faint at the ground
+        cols[0] = new Color(1f, 1f, 1f, 0.22f);                                  // bright at the lamp
+        for (int i = 1; i <= seg; i++) cols[i] = new Color(1f, 1f, 1f, 0.0f);   // faint at the ground
         var m = new Mesh { vertices = verts, triangles = tris, colors = cols };
         m.RecalculateBounds();
         return m;
