@@ -176,8 +176,12 @@ public class PoliceHelicopter : MonoBehaviour
         // Ahead of the car and off to one side: in front of the camera, so the helicopter is in view and
         // its beam comes down diagonally (when it flew behind, the camera sat inside the light cone).
         Vector3 flatRight = Vector3.Cross(Vector3.up, flatFwd);
-        Vector3 goal = target.position + flatFwd * 26f + flatRight * 14f + Vector3.up * 28f;
-        transform.position = Vector3.SmoothDamp(transform.position, goal, ref velocity, 1.4f, 90f);
+        // Low and close enough to stay inside the camera's view (it used to sit 28 m up, above the
+        // top of the screen), and leading the car by its speed so it doesn't fall behind.
+        Rigidbody trb = target.GetComponent<Rigidbody>();
+        Vector3 lead = trb != null ? Vector3.ProjectOnPlane(trb.linearVelocity, Vector3.up) * 0.35f : Vector3.zero;
+        Vector3 goal = target.position + flatFwd * 20f + flatRight * 10f + Vector3.up * 18f + lead;
+        transform.position = Vector3.SmoothDamp(transform.position, goal, ref velocity, 0.6f, 160f); // faster than any car
         Vector3 look = target.position - transform.position; look.y = 0f;
         if (look.sqrMagnitude > 1f)
         {

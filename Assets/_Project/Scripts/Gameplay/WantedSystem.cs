@@ -156,6 +156,41 @@ public class WantedSystem : MonoBehaviour
             Color.Lerp(new Color(1f, 0.25f, 0.2f), Color.white, pulse * 0.5f), 2f);
         float dist = Vector3.Distance(heli.transform.position, player.transform.position);
         NeonUI.Outlined(new Rect(card.x, card.y + 48 * s, card.width, 28 * s), $"TRACKING YOU  -  {dist:0} M", NeonUI.Head(20), NeonUI.Muted, 1.5f);
+        DrawHelicopterMarker(heli, pulse, s);
+    }
+
+    /// <summary>
+    /// A red target bracket drawn over the helicopter on screen. The helicopter's world position is
+    /// projected to the screen (the camera's view + projection transform). If it is off screen or
+    /// behind the camera, the marker sticks to the nearest screen edge in its direction instead.
+    /// </summary>
+    private static void DrawHelicopterMarker(PoliceHelicopter heli, float pulse, float s)
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return;
+        Vector3 sp = cam.WorldToScreenPoint(heli.transform.position);
+        bool behind = sp.z < 0f;
+        Vector2 p = new Vector2(sp.x, Screen.height - sp.y);              // GUI y runs from the top
+        if (behind) p = new Vector2(Screen.width - p.x, Screen.height - p.y); // mirror points behind the camera
+        float m = 40f * s;
+        bool off = behind || p.x < m || p.x > Screen.width - m || p.y < m || p.y > Screen.height - m;
+        if (off)
+        {
+            // Push it to the screen edge along the line from the centre.
+            Vector2 c = new Vector2(Screen.width / 2f, Screen.height / 2f), d = p - c;
+            float k = Mathf.Min((Screen.width / 2f - m) / Mathf.Max(Mathf.Abs(d.x), 0.01f), (Screen.height / 2f - m) / Mathf.Max(Mathf.Abs(d.y), 0.01f));
+            p = c + d * Mathf.Min(k, 1f);
+        }
+
+        Color red = Color.Lerp(new Color(1f, 0.15f, 0.15f), Color.white, pulse * 0.4f);
+        float size = (off ? 26f : 44f) * s, t = 4f * s, arm = size * 0.35f;
+        Rect r = new Rect(p.x - size / 2f, p.y - size / 2f, size, size);
+        // Four corner brackets.
+        NeonUI.Fill(new Rect(r.x, r.y, arm, t), red); NeonUI.Fill(new Rect(r.x, r.y, t, arm), red);
+        NeonUI.Fill(new Rect(r.xMax - arm, r.y, arm, t), red); NeonUI.Fill(new Rect(r.xMax - t, r.y, t, arm), red);
+        NeonUI.Fill(new Rect(r.x, r.yMax - t, arm, t), red); NeonUI.Fill(new Rect(r.x, r.yMax - arm, t, arm), red);
+        NeonUI.Fill(new Rect(r.xMax - arm, r.yMax - t, arm, t), red); NeonUI.Fill(new Rect(r.xMax - t, r.yMax - arm, t, arm), red);
+        NeonUI.Outlined(new Rect(p.x - 80 * s, r.yMax + 2 * s, 160 * s, 26 * s), "HELI", NeonUI.Head(20), red, 1.5f);
     }
 
     /// <summary>A 5-pointed star as a fan of 10 triangles around its centre; the outline points

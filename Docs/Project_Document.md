@@ -515,7 +515,7 @@ We considered building a new city for the Chase, but the police and traffic AI a
 ![Five stars, the minimap and the police](Screenshots/98_five_stars_helicopter.webp)
 ![The helicopter warning card and its searchlight](Screenshots/100_helicopter_warning.webp)
 
-The beam still looked solid in that test, for the same reason as the square smoke (the URP particle shader created in code ignores transparency), so it was switched to the sprite shader too, which follows the fading vertex colours.
+The beam still looked solid in that test, for the same reason as the square smoke (the URP particle shader created in code ignores transparency), so it was switched to the sprite shader too, which follows the fading vertex colours. In that same test the helicopter itself could not be seen: at 28 m it was above the top of the camera's view, and at full speed it fell about 70 m behind. It now flies lower (18 m) and closer (about 20 m ahead), leads the car by its speed, and can fly faster than any car. A red **target bracket** labelled HELI is drawn over it on screen: its world position is projected to the screen with the camera's view and projection transform, and when it is off screen the bracket sticks to the screen edge in its direction.
 - **Near miss:** passing very close beside a traffic car at speed without touching it gives **+2 seconds** of escape time and a "NEAR MISS!" message. The car's position is checked in the player's local space, to know whether it is beside or behind, and a touch during the pass cancels the bonus.
 
 ### 6.19 A sunset sky for the Knockout
