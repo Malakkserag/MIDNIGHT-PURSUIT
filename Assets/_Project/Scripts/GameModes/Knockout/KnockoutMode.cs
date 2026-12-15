@@ -161,8 +161,7 @@ public class KnockoutMode : MonoBehaviour
         DisableOnThis<PoliceSpawner>();
         DisableOnThis<TrafficManager>();
         DisableOnThis<PickupSpawner>();
-        DisableOnThis<Minimap>();
-        DisableOnThis<GLRadar>();
+        DisableOnThis<GLMinimap>();
     }
 
     private void DisableOnThis<T>() where T : Behaviour

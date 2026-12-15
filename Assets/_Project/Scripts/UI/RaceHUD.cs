@@ -78,8 +78,7 @@ public class RaceHUD : MonoBehaviour
     private void Awake()
     {
         GameState.OnSceneStart();
-        if (GetComponent<Minimap>() == null) gameObject.AddComponent<Minimap>();
-        if (GetComponent<GLRadar>() == null) gameObject.AddComponent<GLRadar>();
+        if (GetComponent<GLMinimap>() == null) gameObject.AddComponent<GLMinimap>(); // OpenGL neon minimap (replaces radar + old minimap)
         if (GetComponent<AudioManager>() == null) gameObject.AddComponent<AudioManager>();
         if (GetComponent<PickupSpawner>() == null) gameObject.AddComponent<PickupSpawner>();
         if (GetComponent<TrafficManager>() == null) gameObject.AddComponent<TrafficManager>();
