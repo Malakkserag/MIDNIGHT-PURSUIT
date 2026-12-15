@@ -468,6 +468,9 @@ The preview below shows the sky the way the game camera sees it, including the g
 **Keeping the rest of the game bright.** At the same time we noticed that the **main menu and the city had become darker** again. The cause was the post-processing added for the cars (section 6.11): **tone mapping** compresses the brightness range and pulls mid-tones down, extra **contrast** darkens shadows, and the **vignette** darkens the edges, and these apply to the whole game. We raised the default exposure to make up for it (about 2.3× instead of 1.7×) and softened the contrast and vignette. Because the sunlit Knockout arena is much brighter than the night city, the Knockout lowers the exposure by its own offset, so each mode gets the right brightness from the same slider.
 
 ![The menu after tone mapping: too dark](Screenshots/80_menu_too_dark_after_tonemapping.webp)
+**Trying a real photo (HDRI).** We also tried replacing the painted sky with a real 360° sunset photograph, a free CC0 **HDRI** from Poly Haven ("the sky is on fire"). An HDRI stores real light values instead of normal colours, so a bright sun stays much brighter than the clouds. The problem was that the photo was taken on a seafront: its lower half shows pavement, a railing, buildings and a mountain, which would look wrong under an arena floating in the sky. We wrote a Blender script that kept the real sky, erased a lamp post, mirrored the real clouds downwards over the buildings and added our sea of clouds below. But the strongest sunset colours in that photo sit in a thin band just above the horizon, exactly where the buildings were, so hiding the buildings also removed the best part of the sunset. The result was paler than our painted sky and showed stretching artefacts, so we **kept the painted sky**. The lesson: for a scene above the clouds, an HDRI needs a clean horizon (open sea or sky only).
+
+![HDRI attempt: paler, with artefacts](Screenshots/82_hdri_attempt.png)
 
 ---
 
