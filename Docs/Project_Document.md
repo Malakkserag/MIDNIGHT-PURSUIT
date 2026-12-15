@@ -6,7 +6,11 @@
 
 ## 1. Overview
 
-**Midnight Pursuit** is a 3D arcade driving game. The player drives a sports car through a city at night while police cars chase them. Every time a police car rams the player, the **BUSTING** meter fills up; when it is full the player is busted. The goal is to escape for as long as possible — the **escape time** is the score, and the best time is saved.
+**Midnight Pursuit** is a 3D arcade driving game set in a city at night. The player drives a sports car while police cars hunt them through the streets. Every time a police car rams the player, the **BUSTING** meter fills up, and when it is full the player is busted and the run ends. The goal is to stay free for as long as possible. The **escape time** is the score, and the best time is saved on the computer, so players can try to beat their own record.
+
+The game is planned to have several **modes** that share the same city and the same driving: the original **Chase** mode (finished), a **Race** mode and a **You Are the Police** mode. Players choose a mode from a menu when the game starts.
+
+We chose a driving game because it uses many parts of computer graphics at once: 3D models and transformations, cameras and projections, lighting at night, physics, particles, and drawing with low-level graphics calls (the OpenGL radar, section 3).
 
 | | |
 |---|---|
@@ -32,16 +36,27 @@
 
 ## 2. Development story
 
+This section follows the game from the first prototype to the current version. Each step solved a problem we found while playing the previous one.
+
 ### 2.1 Prototype — a cube that drives
 
-We started in a sandbox scene with a placeholder cube car driven by our own `SimpleCarController` (Rigidbody + forces), a chase camera, a first police AI and a simple HUD.
+Before using any real models, we needed to know that the driving itself felt good. So we started in a small sandbox scene with a plain **cube** as the car. The cube is moved by our own script, `SimpleCarController`, which uses Unity's physics (a **Rigidbody**) and pushes the car with forces instead of moving it directly. This makes the car react naturally to bumps and collisions:
+
+- **Throttle** pushes the car forward along the direction it is facing.
+- **Steering** rotates the car, and the amount of turning depends on speed, so a stopped car can't spin on the spot.
+- **Grip** removes part of the car's sideways sliding every physics step, so the car goes where it points. The handbrake lowers the grip, which lets the car drift.
+- **Downforce** presses the car onto the road harder at high speed, so it doesn't fly off small bumps.
+
+On top of this we added a **chase camera** that follows behind the car, a first simple **police AI** that drives towards the player, and a basic **HUD** (heads-up display) showing speed and the busted message. This let us test the whole game loop (drive, get chased, get busted) very early.
 
 ![Prototype cube car](Screenshots/01_prototype_cube_car.png)
 ![First busted screen](Screenshots/02_prototype_busted.png)
 
 ### 2.2 Real car models
 
-The cubes were replaced by Asset Store models (ICONIC Sports Car for the player, Police Interceptor for the police). An editor tool (`CarModelSwapper`) swaps the models in and fits the physics collider exactly to the mesh.
+Once the driving worked, we replaced the cubes with real 3D models from the Unity Asset Store: the **ICONIC Sports Car** for the player and a **Police Interceptor** for the police.
+
+A model and a physics body are two different things: the model is what you see, and the **collider** is the invisible shape the physics engine uses for collisions. If they don't match, cars seem to hit each other before they touch, or pass into each other. To solve this we wrote an editor tool, `CarModelSwapper`, that puts the new model inside the existing car object and resizes the collider to fit the model's mesh exactly. This way the car keeps all its scripts and settings and only its look changes.
 
 ![Real car models](Screenshots/03_real_car_models_scene.png)
 ![Police chase close-up](Screenshots/04_police_chase_closeup.png)
@@ -49,7 +64,11 @@ The cubes were replaced by Asset Store models (ICONIC Sports Car for the player,
 
 ### 2.3 The night city
 
-The chase moved into a full city map (Demo City by Versatile Studio) lit for night, with a whole-map **minimap** in the top-right corner. Busting was changed to require real physical contact between the cars.
+The sandbox was too small and empty for a real chase, so we moved the game into a full city map (**Demo City** by Versatile Studio). We lit it for **night**: a dark sky, street lights, the cars' headlights, and the red and blue flashing lights of the police sirens. Night lighting is a big part of the game's mood and also makes the police lights stand out.
+
+Because the city is large, it is easy to get lost, so we added a **minimap** in the top-right corner that shows the whole map with the player and police positions.
+
+We also changed how busting works. At first the player was busted just for being *near* a police car, which felt unfair, because you could be busted by a car on the other side of a wall. Now busting needs **real physical contact** between the two car bodies.
 
 ![City overview](Screenshots/06_demo_city_overview.webp)
 ![Driving in the city](Screenshots/07_city_driving_108kmh.webp)
@@ -60,13 +79,26 @@ The chase moved into a full city map (Demo City by Versatile Studio) lit for nig
 
 ### 2.4 Police that follow the streets
 
-A **NavMesh** was baked on the roads only, so the police drive along streets instead of through buildings. They use a "carrot on a stick" look-ahead point on the path for smooth steering, slow down for corners, back up when stuck, and respawn behind the player (out of sight) if they fall hopelessly behind.
+In the city, the first police AI had a big problem: it drove in a straight line towards the player, so it crashed into buildings and got stuck. To fix this we used Unity's **NavMesh** (navigation mesh). A NavMesh is a map of the surfaces a vehicle is allowed to drive on. We **baked** (generated) it on the roads only, so pavements, buildings and parks are not part of it. The police then asks the NavMesh for a path along the roads to the player, and follows it.
+
+Following a path corner by corner made the police drive in a jerky way, so we used a technique called **"carrot on a stick"**: instead of aiming at the next corner, the police aims at a point a fixed distance *ahead* of it along the path (further ahead at higher speed). This gives smooth, wide turns. We also made the police:
+
+- **slow down before sharp corners**, like a real driver, instead of crashing into the wall;
+- **back up** when it gets stuck against something;
+- **respawn behind the player** (out of the camera's view) if it falls hopelessly far behind, so the chase never just stops.
 
 ![Police on the road only](Screenshots/20_police_on_road_only.webp)
 
 ### 2.5 Camera views
 
-A clickable camera icon (or the **C** key) switches between **Close, Wide, Overhead** and **Driver** views.
+Different players like different views, so the camera has four modes. You switch between them by clicking the camera icon or pressing **C**:
+
+- **Close:** right behind the car, for a fast, intense feeling.
+- **Wide:** further back, to see more of the road and the police around you.
+- **Overhead:** high above the car, useful for planning your route through the streets.
+- **Driver:** from the driver's seat, inside the car.
+
+The camera follows the car smoothly instead of being locked to it, so it doesn't shake on every bump.
 
 ![Close](Screenshots/14_camera_close.webp)
 ![Wide](Screenshots/15_camera_wide.webp)
@@ -75,7 +107,13 @@ A clickable camera icon (or the **C** key) switches between **Close, Wide, Overh
 
 ### 2.6 Menus
 
-A start menu (with the city flying past in the background), How to Play, pause and busted screens, and a saved best escape time.
+A game needs a clear start and end, so we added menus:
+
+- A **start menu**, drawn over the live city while the camera slowly flies through the streets in the background.
+- A **How to Play** screen that explains the controls and the goal.
+- A **pause** menu and a **busted** screen that shows how long you escaped.
+
+The **best escape time** is saved with Unity's `PlayerPrefs`, so it stays even after closing the game. When you beat it, the busted screen shows **NEW RECORD!**.
 
 ![Start menu](Screenshots/21_start_menu.webp)
 ![How to play](Screenshots/22_how_to_play.webp)
@@ -85,21 +123,23 @@ A start menu (with the city flying past in the background), How to Play, pause a
 
 ## 3. OpenGL in the project
 
-Our course requires OpenGL. Unity normally hides the graphics API, but it exposes a low-level **`GL` class** that works like classic OpenGL immediate mode. We used it to draw the **police radar** (top-left of the HUD) entirely by hand — no textures, no UI system:
+Our course requires OpenGL. Unity normally hides the graphics API from the programmer and draws everything through its own systems. However, it also exposes a low-level **`GL` class** that works like classic OpenGL **immediate mode**: you choose a primitive type (triangles, lines, quads), then send vertices one by one, each with a colour. We used it to draw the **police radar** (top-left of the HUD) completely by hand, with no images and no UI system:
 
 | OpenGL-style call | Used for |
 |---|---|
-| `GL.PushMatrix()` / `GL.LoadPixelMatrix()` / `GL.PopMatrix()` | 2D pixel-space projection for the HUD |
-| `GL.Begin(GL.TRIANGLES)` | Background disc (triangle fan) and the rotating **sweep beam** with fading alpha |
-| `GL.Begin(GL.LINES)` | Range rings and cross-hair |
-| `GL.Begin(GL.QUADS)` | Police blips (flashing red/blue) |
-| `GL.Color` / `GL.Vertex3` | Per-vertex colour and positions |
+| `GL.PushMatrix()` / `GL.LoadPixelMatrix()` / `GL.PopMatrix()` | Switch to a 2D projection in screen pixels for the HUD, then restore the previous matrix |
+| `GL.Begin(GL.TRIANGLES)` | The background disc (built as a triangle fan) and the rotating **sweep beam**, whose alpha fades out behind it |
+| `GL.Begin(GL.LINES)` | The range rings and the cross-hair |
+| `GL.Begin(GL.QUADS)` | The police blips, flashing red and blue |
+| `GL.Color` / `GL.Vertex3` | The colour and position of every vertex |
 
-The radar is **player-centred and rotating**: "up" is always the direction the car is facing. Each police car's position is transformed into the player's local space (`InverseTransformPoint`), scaled to the radar radius, and clamped to the edge when out of range. A built-in vertex-coloured, alpha-blended shader (`Hidden/Internal-Colored`) is used as the material.
+**How the radar works:** the radar is **centred on the player and rotates with them**, so "up" on the radar is always the direction the car is facing. For each police car, we take its world position and convert it into the player's **local space** with `InverseTransformPoint`. This is the same kind of transformation as the model-view matrix in OpenGL: it tells us where the police car is *relative to* the player (in front, behind, left or right). We then scale that position down to the radar's radius. If a police car is out of range, its blip is **clamped** to the edge of the radar, so you still see which direction it's coming from.
+
+Circles in OpenGL are not a built-in shape, so the disc and the rings are made from many short segments placed around a circle using sine and cosine. The material is Unity's built-in `Hidden/Internal-Colored` shader, which supports per-vertex colours and alpha blending (needed for the fading sweep beam).
 
 Source: `Assets/_Project/Scripts/UI/GLRadar.cs`
 
-The project can also be switched to render through the **OpenGLCore** backend (Project Settings → Player → Graphics APIs).
+The project can also be set to render through the **OpenGLCore** backend (Project Settings → Player → Graphics APIs), so the whole game runs on OpenGL.
 
 ![GL radar](Screenshots/26_gl_radar_hud.webp)
 
@@ -107,19 +147,21 @@ The project can also be switched to render through the **OpenGLCore** backend (P
 
 ## 4. HUD and menu redesign
 
-- **Escape time** became a centred headline (Impact font, neon cyan with a black outline). It turns red and pulses while the police are busting you, and switches to `m:ss.s` after one minute.
-- The **BUSTING** bar sits centred under the timer, with its label underneath.
-- The controls text was removed from the screen during play (it lives in How to Play / Options now).
+After playing many times, we found the first HUD hard to read during a fast chase, so we redesigned it around the two things that matter most: **how long you have escaped** and **how close you are to being busted**.
+
+- **Escape time** became a big centred headline (Impact font, neon cyan with a black outline, so it can be read over both dark and bright scenes). It **turns red and pulses** while the police are busting you, so you feel the danger without looking away from the road. After one minute it switches to the `m:ss.s` format.
+- The **BUSTING** bar sits centred right under the timer, with its label underneath, so both are read in one glance.
+- The list of controls was removed from the screen during play, because it took space and players only need it once. It now lives in How to Play and in Options.
 
 ![Escape timer headline](Screenshots/29_escape_timer_headline.webp)
 ![Busting bar](Screenshots/33_busting_label_centered.webp)
 
-**Pause menu**: a dark side panel on the right with the game still visible on the left — Resume, Restart, How to Play, Options and Quit Race.
+**Pause menu:** pausing opens a dark side panel on the right while the game stays visible (and frozen) on the left, so the player doesn't lose track of where they were. It has Resume, Restart, How to Play, Options and Quit Race.
 
 ![Pause menu](Screenshots/27_pause_menu.webp)
 ![Pause — how to play](Screenshots/30_pause_how_to_play_v2.webp)
 
-**Options**: two tabs — **Sound** (custom volume sliders for Master, Engine, Crashes & pickups, Police siren, plus Mute) and **Controls**. Settings are saved with `PlayerPrefs`.
+**Options:** the options screen has two tabs. **Sound** has volume sliders for Master, Engine, Crashes & pickups and Police siren, plus a Mute switch. The sliders are drawn by our own code (a track, a cyan fill and a knob) and play a short tick when released, so you can hear the new level. **Controls** lists all the keys. All settings are saved with `PlayerPrefs`, so they are remembered next time.
 
 ![Options — sound](Screenshots/38_options_sound_tab.webp)
 ![Options — controls](Screenshots/39_options_controls_tab.webp)
@@ -129,7 +171,11 @@ The project can also be switched to render through the **OpenGLCore** backend (P
 
 ## 5. Driving physics and police AI
 
-Cars use continuous collision detection so they can't pass through walls at high speed, and spin from crashes is damped so they stay stable. The police look ahead with ray "whiskers" to steer around walls.
+High speeds caused physics problems that we had to solve:
+
+- **Passing through walls:** at 200+ km/h a car can move further than a wall's thickness in a single physics step, so the physics engine never "sees" the collision. We turned on **continuous collision detection** for the cars, which checks the path *between* two steps, not just the end positions.
+- **Spinning after crashes:** a hard hit could make a car spin like a top. Since steering is done by our script and not by physics, any spinning on the ground comes from crashes, so we remove most of that spin every step (like tyres gripping the road) and damp the rolling and pitching so bumps don't tip the car over.
+- **Police hitting walls:** the police uses three short **ray "whiskers"** (straight ahead, 30° left and 30° right) that look ahead for walls. If one side is blocked, it steers to the other side, and if a wall is straight ahead it slows down.
 
 ---
 
@@ -137,49 +183,51 @@ Cars use continuous collision detection so they can't pass through walls at high
 
 ### 6.1 Sound (generated in code)
 
-The project has **no audio files** — every sound is synthesised at runtime from waveforms (`ProcAudio.cs`) and cached as `AudioClip`s:
+The project has **no audio files at all**. Every sound is created by our code at runtime from basic waveforms (sine waves, noise and so on) in `ProcAudio.cs`, then stored as an `AudioClip` so it is only generated once:
 
-- **Engine** — smooth harmonic tone; pitch follows speed with a fake gearbox.
-- **Police siren** — horn-speaker style tone; slow **wail** when far, fast **yelp** within 45 m, cross-faded.
-- **Crash** — filtered noise burst with a thump, volume based on impact speed.
+- **Engine:** a smooth tone built from several harmonics. Its pitch follows the car's speed, with a fake gearbox so the pitch drops a little at each "gear change".
+- **Police siren:** a horn-speaker style tone with two patterns, a slow **wail** when the police is far away and a fast **yelp** when it is within 45 m. The two cross-fade, so you can *hear* the police getting closer.
+- **Crash:** a burst of filtered noise with a low thump. Its volume depends on how hard the impact was.
 - **Pickup chime, nitro whoosh, menu click.**
 
-Other cars' engines are quiet and short-range so they don't stack into a drone; Doppler is disabled to avoid warbling at 250 km/h.
+The engines of other cars are quiet and only heard up close, so many cars together don't turn into a constant drone. **Doppler** (the pitch change of a passing sound) is turned off, because at 250 km/h it made the sounds warble.
 
 ### 6.2 Crash sparks
 
-Hard impacts spawn a burst of stretched, fading spark particles plus a quick orange light flash (`Sparks.cs`), all built in code.
+Hard impacts create a burst of **spark particles** that are stretched in the direction they fly and fade out, plus a quick orange **light flash** that briefly lights up the cars and the road (`Sparks.cs`). Everything is built in code, so there are no particle assets to manage.
 
 ![Nitro and sparks](Screenshots/36_nitro_sparks.webp)
 
 ### 6.3 Road pickups
 
-Glowing, bobbing power-ups are placed on the roads (on the NavMesh) ahead of the player:
+To give the player more to do than just drive away, glowing **power-ups** appear on the roads ahead of the player. They are placed on the NavMesh, so they are always on a drivable road, and they bob up and down and glow so they are easy to spot at night:
 
 | Pickup | Effect |
 |---|---|
-| 🟠 **NITRO** | Higher top speed and double acceleration for 3 s |
+| 🟠 **NITRO** | Higher top speed and stronger acceleration for 3 seconds |
 | 🟢 **REPAIR** | Empties the BUSTING meter |
 | 🔵 **TIME** | +5 seconds escape time |
+
+Pickups create choices: taking a detour for a REPAIR can save a run, but it can also lead you into the police.
 
 ![Repair pickup](Screenshots/35_pickup_repair.webp)
 ![Pickups on the highway](Screenshots/37_highway_pickups.webp)
 
 ### 6.4 Speed
 
-Player top speed is **180 km/h**, and **~260 km/h with nitro**. Steering is softened at very high speed to stay controllable.
+The player's top speed is **180 km/h**, and about **260 km/h with nitro**. At very high speed the steering becomes gentler, because the same steering that feels right at 80 km/h is far too sharp at 250 km/h and makes the car impossible to control.
 
 ![262 km/h with nitro](Screenshots/44_nitro_262kmh.webp)
 
 ### 6.5 Traffic
 
-About 8 civilian cars drive around the city at ~100 km/h in **real colour variants** of the sports car (red, white, black, yellow, green, grey…). They follow NavMesh routes in the **right-hand lane**, brake only for other cars, back up and re-route when stuck, and appear/disappear only off-screen.
+An empty city feels fake, so about **8 civilian cars** drive around at about 100 km/h. They use the **colour variants** of the sports car (red, white, black, yellow, green, grey…) so they look different from each other. They follow routes on the NavMesh and keep to the **right-hand lane**. They brake for other cars, back up and choose a new route when stuck, and they only appear or disappear **off-screen**, so the player never sees a car pop into existence. Traffic also makes the chase harder, since it blocks both the player and the police.
 
 ![Traffic cars](Screenshots/43_traffic_coloured_cars.webp)
 
 ### 6.6 Three police cars
 
-Two **interceptors** (top speed ~288 km/h) start in formation beside the original police car, so all three set off together. A **"POLICE IS COMING!!"** warning pops up every time a police car closes in.
+One police car was too easy to escape, so there are now three. Two **interceptors** start in formation beside the original police car, so all three set off together from the same direction. A **"POLICE IS COMING!!"** warning pops up every time a police car closes in on the player, and it can only show again after all police cars have dropped back, so it doesn't repeat constantly.
 
 ![Three police cars](Screenshots/49_three_police_start_together.webp)
 ![Police is coming](Screenshots/50_police_is_coming_toast.webp)
@@ -188,18 +236,18 @@ Two **interceptors** (top speed ~288 km/h) start in formation beside the origina
 
 ### 6.7 Chase improvements (after testing)
 
-Testing a full 3-minute run showed the police would close in and then **give up**. Fixes:
+When we tested full runs of three minutes and more, we found that the police would come close to the player and then **give up and disappear**, so the player was rarely busted. We traced it to the respawn system from section 2.4 and fixed it, along with other changes to make the chase more exciting:
 
-- **Police no longer gives up.** The "lost police" respawn counted *not getting any closer* as being lost, so a police car tailing the player at 15 m was teleported 30–80 m back after 8 s. Staying within 40 m now counts as chasing, and respawning only happens when a car is more than 70 m away for 4 s (it then reappears 30–70 m behind the player, out of sight).
-- **Police faster than the player, even with nitro.** Every police car now tops out at **306 km/h** (interceptors **324 km/h**), with stronger acceleration.
-- **Police keeps up through turns.** It steers faster, brakes less in sharp corners, and drives straight at the player from 28 m instead of 15 m.
-- **Gradual acceleration for the player.** The car used to reach top speed almost instantly. The push now fades as speed rises, like a real engine: about **0–100 km/h in 2 s** and **0–180 km/h in 6 s**, and nitro climbs gradually to ~260 km/h.
+- **The police no longer gives up.** The respawn system decided a police car was "lost" if it had not got any *closer* for 8 seconds. But a police car following right behind the player at 15 m can't get closer, so it was wrongly treated as lost and teleported 30–80 m back. Now, staying within 40 m of the player counts as still chasing. A police car only respawns when it is really lost (more than 70 m away for 4 seconds), and it then reappears 30–70 m behind the player, out of the camera's view.
+- **The police is faster than the player, even with nitro.** Before, the original police car could only reach about 150 km/h, so the player could simply drive away from it. Now every police car reaches **306 km/h** (the interceptors **324 km/h**) and accelerates faster, so the only way to escape is to drive well, not just to drive fast.
+- **The police keeps up through turns.** When the player turned a lot, the police slowed down too much in each corner and fell behind. It now turns its steering faster, takes sharp corners at a higher speed, and starts driving straight at the player from 28 m away instead of 15 m.
+- **Gradual acceleration for the player.** The player's car used to reach top speed almost instantly, which felt unrealistic. Now the push from the engine is strong when the car is slow and gets weaker as the speed rises, like a real car: about **0–100 km/h in 2 seconds** and **0–180 km/h in 6 seconds**. Nitro also builds up gradually to about 260 km/h. Braking and reversing were left strong so the car is still easy to control.
 
 ### 6.8 Mode select screen
 
-Pressing **PLAY** now opens a **CHOOSE A MODE** screen with one card per game mode: **Chase**, **Race** and **You Are the Police**. Each card has the mode's colour, title and a short description, and lights up on hover. Modes that aren't finished yet show **COMING SOON**.
+Since the game will have several modes, the start menu needed a way to choose one. Pressing **PLAY** now opens a **CHOOSE A MODE** screen with one card per mode: **Chase**, **Race** and **You Are the Police**. Each card has its own colour, the mode's name and a short description. When the mouse is over a playable card, its border lights up in the mode's colour. Modes that aren't finished yet are grey and show **COMING SOON**, and they can't be clicked.
 
-Each new mode lives in its own scene (`Mode_Race`, `Mode_Police`). The list of modes is in `Core/GameModes.cs`, and a card becomes playable automatically as soon as its scene is added to Build Settings, so the menu code doesn't need to change.
+Each new mode will live in its own scene (`Mode_Race` and `Mode_Police`). The list of modes is kept in one place, `Core/GameModes.cs`, and the screen checks whether each mode's scene is included in the game's Build Settings. As soon as a teammate's scene is added, its card becomes playable automatically, without any change to the menu code. This lets each team member work on their mode separately and plug it in at the end.
 
 ![Mode select screen](Screenshots/51_mode_select_screen.webp)
 
@@ -207,20 +255,20 @@ Each new mode lives in its own scene (`Mode_Race`, `Mode_Police`). The list of m
 
 ## 7. Code structure
 
-All game code is in `Assets/_Project/Scripts/`:
+All game code is in `Assets/_Project/Scripts/`, grouped into folders by what it does:
 
 | Folder | Scripts | Purpose |
 |---|---|---|
-| `Car/` | `SimpleCarController`, `ChaseCamera` | Car physics (throttle, steering, grip, downforce, nitro, auto-recover), camera views |
-| `AI/` | `PoliceChaseAI`, `PoliceSpawner`, `TrafficCar`, `TrafficManager` | Police pathfinding/ramming/busting, interceptors + warning, civilian traffic |
-| `Audio/` | `ProcAudio`, `AudioManager`, `CarAudio` | Generated sounds, listener + volume, per-car engine/siren/crash |
+| `Car/` | `SimpleCarController`, `ChaseCamera` | Car physics (throttle, steering, grip, downforce, nitro, acceleration curve, auto-recover), camera views |
+| `AI/` | `PoliceChaseAI`, `PoliceSpawner`, `TrafficCar`, `TrafficManager` | Police pathfinding, ramming and busting, interceptors and the warning, civilian traffic |
+| `Audio/` | `ProcAudio`, `AudioManager`, `CarAudio` | Generated sounds, listener and volume, each car's engine/siren/crash sounds |
 | `VFX/` | `Sparks` | Crash sparks |
 | `Gameplay/` | `Pickup`, `PickupSpawner` | Power-ups and on-screen messages |
-| `UI/` | `RaceHUD`, `MainMenu`, `GLRadar`, `Minimap` | HUD, menus/options, OpenGL radar, minimap |
+| `UI/` | `RaceHUD`, `MainMenu`, `GLRadar`, `Minimap` | HUD, menus/options/mode select, OpenGL radar, minimap |
 | `Core/` | `GameState`, `GameSettings`, `GameModes` | Game flow (Menu → Playing ⇄ Paused → Busted), saved settings, list of game modes |
 | `Editor/` | `CarModelSwapper`, `CityChaseSetup`, `PoliceNavMeshBaker`, `TestTrackBuilder` | Editor tools for building the scenes |
 
-`RaceHUD` adds all runtime systems automatically (minimap, radar, audio, pickups, traffic, police spawner, menus), so the scene needs no extra setup.
+`RaceHUD` adds all the runtime systems automatically when the game starts (minimap, radar, audio, pickups, traffic, police spawner and menus), so a scene only needs the player car, a police car and the HUD, and everything else sets itself up. This makes it easy to create new scenes for the other game modes.
 
 ---
 
