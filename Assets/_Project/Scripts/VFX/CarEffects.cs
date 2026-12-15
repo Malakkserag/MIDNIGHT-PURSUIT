@@ -53,18 +53,20 @@ public class CarEffects : MonoBehaviour
         return softDot;
     }
 
+    /// <summary>
+    /// Particle material. The URP particle shader needs its transparency set up by the editor, and when
+    /// created in code it drew the smoke as solid squares. Sprites/Default always blends by the
+    /// texture's alpha and the particle colour, so the soft round dot shows as a soft puff.
+    /// Additive (flames): the blend is switched to add light instead of covering what is behind.
+    /// </summary>
     private static Material ParticleMat(bool additive)
     {
-        Shader sh = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-        var m = new Material(sh);
-        m.SetTexture("_BaseMap", SoftDot());
-        m.SetFloat("_Surface", 1f);                          // transparent
-        m.SetFloat("_Blend", additive ? 2f : 0f);            // 2 = additive, 0 = alpha
-        m.SetOverrideTag("RenderType", "Transparent");
-        m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-        m.SetInt("_DstBlend", (int)(additive ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
-        m.SetInt("_ZWrite", 0);
-        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        var m = new Material(Shader.Find("Sprites/Default")) { mainTexture = SoftDot() };
+        if (additive)
+        {
+            m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.One);
+        }
         m.renderQueue = 3000;
         return m;
     }

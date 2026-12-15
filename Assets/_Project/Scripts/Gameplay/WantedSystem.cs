@@ -109,6 +109,7 @@ public class WantedSystem : MonoBehaviour
     {
         if (Event.current.type != EventType.Repaint) return;
         if (KnockoutMode.Active || GameState.Current != GameState.State.Playing) return;
+        DrawHelicopterWarning();
         if (glMat == null)
         {
             glMat = new Material(Shader.Find("Hidden/Internal-Colored")) { hideFlags = HideFlags.HideAndDontSave };
@@ -137,6 +138,24 @@ public class WantedSystem : MonoBehaviour
         }
         GL.End();
         GL.PopMatrix();
+    }
+
+    /// <summary>
+    /// While the helicopter is chasing: a warning card that stays in the top-left corner, with a red
+    /// edge that pulses, "POLICE HELICOPTER" and how far away it is.
+    /// </summary>
+    private void DrawHelicopterWarning()
+    {
+        PoliceHelicopter heli = PoliceHelicopter.Current;
+        if (heli == null || player == null) return;
+        float s = NeonUI.Scale, pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 6f);
+        Rect card = new Rect(22 * s, 22 * s, 360 * s, 86 * s);
+        NeonUI.Fill(new Rect(card.x - 4 * s, card.y - 4 * s, card.width + 8 * s, card.height + 8 * s), new Color(1f, 0.15f, 0.15f, 0.35f + 0.45f * pulse));
+        NeonUI.Card(card, new Color(1f, 0.2f, 0.2f));
+        NeonUI.Outlined(new Rect(card.x, card.y + 10 * s, card.width, 38 * s), "! POLICE HELICOPTER !", NeonUI.Head(28),
+            Color.Lerp(new Color(1f, 0.25f, 0.2f), Color.white, pulse * 0.5f), 2f);
+        float dist = Vector3.Distance(heli.transform.position, player.transform.position);
+        NeonUI.Outlined(new Rect(card.x, card.y + 48 * s, card.width, 28 * s), $"TRACKING YOU  -  {dist:0} M", NeonUI.Head(20), NeonUI.Muted, 1.5f);
     }
 
     /// <summary>A 5-pointed star as a fan of 10 triangles around its centre; the outline points

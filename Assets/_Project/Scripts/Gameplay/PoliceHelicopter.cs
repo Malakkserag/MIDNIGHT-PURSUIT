@@ -3,13 +3,18 @@ using UnityEngine;
 /// <summary>
 /// The police helicopter (arrives at 3 wanted stars). Built from simple shapes in code: a dark body
 /// with a white stripe, a tail boom and fin, landing skids, two spinning rotors and flashing
-/// red/blue/white lights. It flies about 32 m above the player, a little behind, smoothly follows the
+/// red/blue/white lights. It flies about 28 m up, ahead of the player and off to one side (in view), smoothly follows the
 /// car and points a SEARCHLIGHT at it: a real spot light (it lights up the car and the road) plus a
 /// see-through light cone mesh so the beam itself is visible in the night air, and a low rotor hum.
 /// Created by WantedSystem.
 /// </summary>
 public class PoliceHelicopter : MonoBehaviour
 {
+    /// <summary>The helicopter chasing the player right now (null if none): the HUD shows a warning while it exists.</summary>
+    public static PoliceHelicopter Current { get; private set; }
+    private void Awake() => Current = this;
+    private void OnDestroy() { if (Current == this) Current = null; }
+
     private Transform target;
     private Transform rotor, tailRotor, beam;
     private Light spot, red, blue, strobe;
@@ -24,6 +29,7 @@ public class PoliceHelicopter : MonoBehaviour
         var h = go.AddComponent<PoliceHelicopter>();
         h.target = player.transform;
         h.Build();
+        go.transform.localScale = Vector3.one * 1.6f; // bigger, so it reads clearly from the road
         return h;
     }
 
@@ -78,6 +84,18 @@ public class PoliceHelicopter : MonoBehaviour
         red = Blinker(new Vector3(-1.2f, -0.4f, 0.5f), new Color(1f, 0.1f, 0.1f));
         blue = Blinker(new Vector3(1.2f, -0.4f, 0.5f), new Color(0.2f, 0.4f, 1f));
         strobe = Blinker(new Vector3(0f, 1.0f, -5.8f), Color.white);
+        // Glowing stripe along the body and a soft light underneath, so the helicopter is visible at night.
+        var glow = Mat(new Color(1f, 1f, 1f));
+        glow.EnableKeyword("_EMISSION");
+        glow.SetColor("_EmissionColor", new Color(0.3f, 0.6f, 1f) * 3f);
+        Part(PrimitiveType.Cube, new Vector3(0f, -0.15f, 0f), new Vector3(2.5f, 0.08f, 3.25f), glow);
+        var under = new GameObject("Underlight").AddComponent<Light>();
+        under.transform.SetParent(transform, false);
+        under.transform.localPosition = new Vector3(0f, -2.5f, 0f);
+        under.type = LightType.Point;
+        under.color = new Color(0.6f, 0.75f, 1f);
+        under.range = 10f;
+        under.intensity = 4f;
 
         // Searchlight: a real spot light plus a visible cone of light.
         var sl = new GameObject("Searchlight");
@@ -88,7 +106,7 @@ public class PoliceHelicopter : MonoBehaviour
         spot.color = new Color(0.9f, 0.95f, 1f);
         spot.intensity = 60f;
         spot.range = 90f;
-        spot.spotAngle = 22f;
+        spot.spotAngle = 14f;
         spot.shadows = LightShadows.None;
         beam = new GameObject("Beam").transform;
         beam.SetParent(sl.transform, false);
@@ -105,7 +123,7 @@ public class PoliceHelicopter : MonoBehaviour
         bm.SetInt("_Cull", (int)UnityEngine.Rendering.CullMode.Off);
         bm.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
         bm.renderQueue = 3100;
-        bm.SetColor("_BaseColor", new Color(0.7f, 0.8f, 1f, 0.07f));
+        bm.SetColor("_BaseColor", new Color(0.75f, 0.85f, 1f, 1f)); // brightness comes from the vertex colours
         mr.sharedMaterial = bm;
         mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
@@ -128,7 +146,7 @@ public class PoliceHelicopter : MonoBehaviour
         l.transform.localPosition = pos;
         l.type = LightType.Point;
         l.color = c;
-        l.range = 12f;
+        l.range = 18f;
         l.shadows = LightShadows.None;
         return l;
     }
@@ -147,7 +165,10 @@ public class PoliceHelicopter : MonoBehaviour
             tris[i * 3 + 1] = i + 1;
             tris[i * 3 + 2] = (i + 1) % seg + 1;
         }
-        var m = new Mesh { vertices = verts, triangles = tris };
+        var cols = new Color[seg + 1];
+        cols[0] = new Color(1f, 1f, 1f, 0.35f);                                  // bright at the lamp
+        for (int i = 1; i <= seg; i++) cols[i] = new Color(1f, 1f, 1f, 0.03f);   // faint at the ground
+        var m = new Mesh { vertices = verts, triangles = tris, colors = cols };
         m.RecalculateBounds();
         return m;
     }
@@ -159,7 +180,10 @@ public class PoliceHelicopter : MonoBehaviour
 
         // Fly: hold a point above and slightly behind the player, following smoothly.
         Vector3 flatFwd = target.forward; flatFwd.y = 0f; flatFwd.Normalize();
-        Vector3 goal = target.position - flatFwd * 14f + Vector3.up * 32f;
+        // Ahead of the car and off to one side: in front of the camera, so the helicopter is in view and
+        // its beam comes down diagonally (when it flew behind, the camera sat inside the light cone).
+        Vector3 flatRight = Vector3.Cross(Vector3.up, flatFwd);
+        Vector3 goal = target.position + flatFwd * 26f + flatRight * 14f + Vector3.up * 28f;
         transform.position = Vector3.SmoothDamp(transform.position, goal, ref velocity, 1.4f, 90f);
         Vector3 look = target.position - transform.position; look.y = 0f;
         if (look.sqrMagnitude > 1f)
@@ -177,11 +201,11 @@ public class PoliceHelicopter : MonoBehaviour
         spot.transform.rotation = Quaternion.LookRotation(aim - spot.transform.position);
         float dist = Vector3.Distance(spot.transform.position, aim);
         float rad = Mathf.Tan(spot.spotAngle * 0.5f * Mathf.Deg2Rad) * dist;
-        beam.localScale = new Vector3(rad, rad, dist);
+        beam.localScale = new Vector3(rad, rad, dist) / transform.lossyScale.x; // undo the helicopter's own scale
 
         bool phase = Mathf.Repeat(Time.time * 3f, 2f) < 1f;
-        red.intensity = phase ? 3f : 0f;
-        blue.intensity = phase ? 0f : 3f;
+        red.intensity = phase ? 7f : 0f;
+        blue.intensity = phase ? 0f : 7f;
         strobe.intensity = Mathf.Repeat(Time.time, 1.2f) < 0.08f ? 6f : 0f;
 
         hum.volume = playing ? 0.35f * GameSettings.Effects : 0f;

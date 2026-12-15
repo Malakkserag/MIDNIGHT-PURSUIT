@@ -139,7 +139,7 @@ public class RaceHUD : MonoBehaviour
         {
             // Impact / Arial Black ship with Windows; falls back to Unity's default font elsewhere.
             Font headline = Font.CreateDynamicFontFromOSFont(new[] { "Impact", "Arial Black", "Arial" }, 64);
-            timerCaption = new GUIStyle(GUI.skin.label) { font = headline, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow };
+            timerCaption = new GUIStyle(GUI.skin.label) { font = headline, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow };
             timerValue = new GUIStyle(timerCaption);
         }
         timerCaption.fontSize = Mathf.RoundToInt(22 * s);
@@ -180,7 +180,7 @@ public class RaceHUD : MonoBehaviour
         if (speedStyle == null)
         {
             speedStyle = new GUIStyle(GUI.skin.label) { fontSize = 48, fontStyle = FontStyle.Bold, alignment = TextAnchor.LowerRight };
-            labelStyle = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperLeft };
+            labelStyle = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.UpperLeft };
             bigStyle = new GUIStyle(GUI.skin.label) { fontSize = 80, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             speedStyle.normal.textColor = Color.white;
             labelStyle.normal.textColor = Color.white;
@@ -231,7 +231,7 @@ public class RaceHUD : MonoBehaviour
             if (cameraIcon == null) cameraIcon = BuildCameraIcon();
             if (buttonStyle == null)
             {
-                buttonStyle = new GUIStyle(GUI.skin.label) { fontSize = 14, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperCenter };
+                buttonStyle = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.UpperCenter };
                 buttonStyle.normal.textColor = new Color(1f, 1f, 1f, 0.85f);
             }
 

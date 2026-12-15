@@ -92,7 +92,6 @@ public class PickupSpawner : MonoBehaviour
             toastStyle = new GUIStyle(GUI.skin.label)
             {
                 font = Font.CreateDynamicFontFromOSFont(new[] { "Impact", "Arial Black", "Arial" }, 48),
-                fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.MiddleCenter,
                 clipping = TextClipping.Overflow,
             };

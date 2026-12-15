@@ -802,7 +802,7 @@ public class KnockoutMode : MonoBehaviour
         if (rName == null)
         {
             Font headline = Font.CreateDynamicFontFromOSFont(new[] { "Impact", "Arial Black", "Arial" }, 64);
-            rName = new GUIStyle(GUI.skin.label) { font = headline, fontStyle = FontStyle.Bold, clipping = TextClipping.Overflow };
+            rName = new GUIStyle(GUI.skin.label) { font = headline, clipping = TextClipping.Overflow };
             rSmall = new GUIStyle(rName);
             rPos = new GUIStyle(rName) { alignment = TextAnchor.MiddleCenter };
             primaryBtn = ResultButton(new Color(1f, 0.82f, 0.1f), new Color(1f, 0.92f, 0.45f), Color.black);
@@ -815,7 +815,7 @@ public class KnockoutMode : MonoBehaviour
 
     private static GUIStyle ResultButton(Color fill, Color hover, Color text)
     {
-        var st = new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold, font = NeonUI.Headline, alignment = TextAnchor.MiddleCenter, border = new RectOffset(0, 0, 0, 0) };
+        var st = new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.BoldAndItalic, alignment = TextAnchor.MiddleCenter, border = new RectOffset(0, 0, 0, 0) };
         st.normal.background = Solid(fill);
         st.hover.background = Solid(hover);
         st.active.background = Solid(hover * 0.85f);
@@ -844,7 +844,7 @@ public class KnockoutMode : MonoBehaviour
     {
         if (big != null) return;
         Font headline = Font.CreateDynamicFontFromOSFont(new[] { "Impact", "Arial Black", "Arial" }, 64);
-        big = new GUIStyle(GUI.skin.label) { font = headline, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow };
+        big = new GUIStyle(GUI.skin.label) { font = headline, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow };
         mid = new GUIStyle(big);
         small = new GUIStyle(big);
         btn = new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold };

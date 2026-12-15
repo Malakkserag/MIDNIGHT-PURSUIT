@@ -463,7 +463,7 @@ Problems found by rendering test images before going into Unity, and fixed: whee
 The new Knockout results screen looked so much better than the rest of the interface that we rebuilt **every screen** in the same style. All the shared pieces live in one helper class, UI/NeonUI.cs, so every screen looks consistent:
 
 - **Colours:** neon pink and cyan for accents, yellow for the main action, gold for records, red for failure, green for success.
-- **Typography:** the Impact headline font for titles, buttons and numbers, always with a dark outline so it reads over any background. All text in the game is **bold and upright** (no italics), for a consistent, easy-to-read look.
+- **Typography:** the Impact headline font for titles, buttons and numbers, always with a dark outline so it reads over any background.
 - **Backdrop:** a violet-to-black gradient with a pink neon line at the top and a cyan one at the bottom. The start menu uses a lighter version so the city flying past stays visible.
 - **Cards:** dark violet panels with a coloured top edge (and optionally a colour bar at the bottom), and a pulsing glow for whatever is highlighted.
 - **Buttons:** a yellow primary button and dark violet secondary buttons, with a glow when the mouse is over them.
@@ -496,7 +496,7 @@ We considered building a new city for the Chase, but the police and traffic AI a
 **Driving effects** (`VFX/CarEffects.cs`, `VFX/CarFx.cs`), all built in code:
 
 - **Skid marks:** while the tyres slide (drifting with the handbrake, sliding sideways, or braking hard at speed), each rear wheel leaves a dark ribbon on the road using a `TrailRenderer` laid flat on the ground. The ribbons fade after five seconds.
-- **Tyre smoke:** a particle system at each rear wheel puffs grey smoke while sliding. More slide means more smoke, and the puffs grow and fade as they rise.
+- **Tyre smoke:** a particle system at each rear wheel puffs grey smoke while sliding. More slide means more smoke, and the puffs grow and fade as they rise. (The first version showed the puffs as **squares**: URP's particle shader needs its transparency set up in the editor, so when created in code it ignored the texture's soft edges. We switched to the simpler sprite shader, which always blends by the texture's transparency.)
 - **Nitro flames:** while nitro is active, short, fast particles shoot out of the exhaust (blue-hot at the start, then orange, then red as they fade), with a flickering orange light.
 - **Police glow:** each police car has two low coloured lights, red and blue, that flash alternately onto the wet road around it.
 - **Camera shake** (`VFX/CameraShake.cs`): every crash adds "trauma", and the shake strength is trauma squared, so small bumps barely shake while big crashes shake hard. The movement uses Perlin noise, which gives a smooth, natural shake instead of random jitter, and it fades away over time.
@@ -504,8 +504,15 @@ We considered building a new city for the Chase, but the police and traffic AI a
 
 **Wanted level, helicopter and near misses** (`Gameplay/WantedSystem.cs`, `Gameplay/PoliceHelicopter.cs`):
 
+![Wanted stars under the timer, with the neon minimap](Screenshots/96_chase_stars_minimap.webp)
+
 - **Wanted level:** one more star every 40 seconds of escape time, up to five. The stars sit under the timer and are drawn with OpenGL: each star is a fan of 10 triangles whose points alternate between an outer and an inner radius. The newest star pops in bigger. Each star makes all police 6% faster, and at three and five stars an extra interceptor joins the chase.
 - **Police helicopter:** at three stars a helicopter flies in from behind. It is built from simple shapes in code (body, cockpit glass, white stripe, tail, skids, two spinning rotors and flashing lights). It follows the player about 32 m up, leaning into its speed like a real helicopter, and points a **searchlight** at the car: a real spot light that lights up the car and the road, plus a see-through light-cone mesh (also generated in code) so the beam is visible in the night air. A slowed-down engine sound becomes the rotor drone.
+
+**Fixing the helicopter after testing.** In the first version the helicopter flew *behind* the player, so the camera (which also sits behind the car) ended up **inside the searchlight cone**: a large pale-blue cylinder covered the middle of the screen, and the helicopter itself was out of view. It now flies **ahead of the car and off to one side**, so it is visible in front of the player and its beam comes down diagonally onto the car. It is 1.6 times bigger, has a glowing blue stripe, brighter flashing lights and a soft light underneath so it shows at night. The beam is narrower, and its cone mesh uses **vertex colours** that fade from bright at the lamp to almost invisible at the ground. While it is chasing, a pulsing red **"POLICE HELICOPTER"** warning card stays in the top-left corner, showing how far away it is.
+
+![The searchlight covering the screen (before the fix)](Screenshots/97_helicopter_beam_problem.webp)
+![Five stars, the minimap and the police](Screenshots/98_five_stars_helicopter.webp)
 - **Near miss:** passing very close beside a traffic car at speed without touching it gives **+2 seconds** of escape time and a "NEAR MISS!" message. The car's position is checked in the player's local space, to know whether it is beside or behind, and a touch during the pass cancels the bonus.
 
 ### 6.19 A sunset sky for the Knockout

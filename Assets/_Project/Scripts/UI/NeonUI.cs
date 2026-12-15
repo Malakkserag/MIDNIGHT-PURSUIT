@@ -82,7 +82,7 @@ public static class NeonUI
     /// <summary>Headline-font style at a given size and alignment.</summary>
     public static GUIStyle Head(float size, TextAnchor align = TextAnchor.MiddleCenter)
     {
-        if (head == null) head = new GUIStyle(GUI.skin.label) { font = Headline, fontStyle = FontStyle.Bold, clipping = TextClipping.Overflow };
+        if (head == null) head = new GUIStyle(GUI.skin.label) { font = Headline, clipping = TextClipping.Overflow };
         head.fontSize = Mathf.RoundToInt(size * Scale);
         head.alignment = align;
         head.wordWrap = false;
@@ -92,7 +92,7 @@ public static class NeonUI
     /// <summary>Plain body-text style (wraps, supports &lt;b&gt; tags).</summary>
     public static GUIStyle Text(float size, TextAnchor align = TextAnchor.UpperLeft)
     {
-        if (text == null) text = new GUIStyle(GUI.skin.label) { wordWrap = true, richText = true, fontStyle = FontStyle.Bold };
+        if (text == null) text = new GUIStyle(GUI.skin.label) { wordWrap = true, richText = true };
         text.fontSize = Mathf.RoundToInt(size * Scale);
         text.alignment = align;
         text.normal.textColor = Color.white;
@@ -140,7 +140,7 @@ public static class NeonUI
 
     private static GUIStyle MakeButton(Color fill, Color hover, Color txt)
     {
-        var st = new GUIStyle(GUI.skin.button) { font = Headline, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, border = new RectOffset(0, 0, 0, 0) };
+        var st = new GUIStyle(GUI.skin.button) { font = Headline, alignment = TextAnchor.MiddleCenter, border = new RectOffset(0, 0, 0, 0) };
         st.normal.background = Solid(fill);
         st.hover.background = Solid(hover);
         st.active.background = Solid(hover * 0.85f);
