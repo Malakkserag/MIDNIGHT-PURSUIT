@@ -97,6 +97,10 @@ public class PickupSpawner : MonoBehaviour
             };
         }
         toastStyle.fontSize = Mathf.RoundToInt(48 * s);
+        // Set on every draw, so nothing can leave the message off-centre: centred, bold, one line.
+        toastStyle.alignment = TextAnchor.MiddleCenter;
+        toastStyle.fontStyle = FontStyle.Bold;
+        toastStyle.wordWrap = false;
         float t = 1f - (toastUntil - Time.time) / 1.5f;      // 0→1
         float pop = 1f + 0.3f * Mathf.Max(0f, 1f - t * 6f);  // quick "pop" at the start
         float alpha = Mathf.Clamp01((toastUntil - Time.time) / 0.4f);

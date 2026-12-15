@@ -144,6 +144,8 @@ public class RaceHUD : MonoBehaviour
         }
         timerCaption.fontSize = Mathf.RoundToInt(22 * s);
         timerValue.fontSize = Mathf.RoundToInt(64 * s);
+        timerCaption.fontStyle = timerValue.fontStyle = FontStyle.Bold; // the escape time is bold
+        timerCaption.alignment = timerValue.alignment = TextAnchor.MiddleCenter;
 
         float w = 600 * s, cx = Screen.width / 2f, y = 14 * s;
         Rect cap = new Rect(cx - w / 2, y, w, 28 * s);
