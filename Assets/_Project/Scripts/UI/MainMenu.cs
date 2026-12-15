@@ -78,12 +78,11 @@ public class MainMenu : MonoBehaviour
 
     // ------------------------------------------------------------------ intro screen
     // Shown once when the game starts (not after Retry / Main Menu): a black screen where neon lines
-    // sweep in, the title appears with a glow, then the team's names and "PRESS ANY KEY". Ends by itself
-    // after a few seconds, or straight away on any key or click, with a fade into the start menu.
+    // sweep in, the title appears with a glow, then the team's names and "PRESS ANY KEY". Stays on screen
+    // until the player clicks or presses a key, then fades into the start menu.
 
     private static bool introDone;
     private float introStart = -1f, introEndAt = -1f;
-    private const float IntroLength = 9f;
 
     /// <summary>
     /// BUG FIX (intro vanished about a second after pressing Play in Unity): it used to skip on any
@@ -127,7 +126,7 @@ public class MainMenu : MonoBehaviour
             return;
         }
         float t = Time.unscaledTime - introStart;
-        if (introEndAt < 0f && t > IntroLength) introEndAt = Time.unscaledTime; // ends by itself
+        // No time limit: it stays until the player clicks or presses a key (see UpdateIntro).
         float fadeOut = introEndAt < 0f ? 0f : Mathf.Clamp01((Time.unscaledTime - introEndAt) / 0.5f);
         if (fadeOut >= 1f)
         {
