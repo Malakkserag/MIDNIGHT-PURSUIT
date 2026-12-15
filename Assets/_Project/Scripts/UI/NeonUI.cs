@@ -122,11 +122,11 @@ public static class NeonUI
     public static GUIStyle SecondaryButton => secondary ?? (secondary = MakeButton(new Color(0.14f, 0.08f, 0.22f), new Color(0.32f, 0.12f, 0.42f), Color.white));
 
     /// <summary>A button that slides in from the side and fades, and plays the click sound.</summary>
-    public static bool Button(Rect r, string label, bool primaryStyle, float appear = 1f)
+    public static bool Button(Rect r, string label, bool primaryStyle, float appear = 1f, float fontSize = 26f)
     {
         if (appear <= 0f) return false;
         GUIStyle st = primaryStyle ? PrimaryButton : SecondaryButton;
-        st.fontSize = Mathf.RoundToInt(26 * Scale);
+        st.fontSize = Mathf.RoundToInt(fontSize * Scale);
         r.x += (1f - appear) * 60f * Scale;
         Color keep = GUI.color;
         GUI.color = new Color(1f, 1f, 1f, appear);

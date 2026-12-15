@@ -452,6 +452,15 @@ The new Knockout results screen looked so much better than the rest of the inter
 - **Animation:** every screen remembers when it opened. Titles shrink into place while fading in, and buttons, cards and list rows slide and fade in one after another (a small delay each), all using the same **ease-out** curve. The timing uses unscaled time, so the pause menu animates even though the game itself is frozen.
 
 Screens rebuilt in this style: the **start menu**, the **mode select** cards (each mode's colour on its edges, glowing on hover), **How to Play**, **Options** (pink tabs, pink-to-cyan sliders), the **pause menu** (a side panel that slides in from the right), the Chase's **BUSTED** screen (a card with the escape time in large cyan numbers and a pulsing gold "NEW RECORD!"), and the **speedometer** (a big number with a small cyan "KM/H" and a bar that fills from cyan to pink as speed rises).
+After the first test we made the main-menu buttons bigger (wider and taller, with larger text) so they read as the main thing on the screen, and hid the in-game HUD behind the full-screen BUSTED and results screens, because the escape timer was showing through behind the title.
+
+![Start menu](Screenshots/88_neon_start_menu.webp)
+![Mode select](Screenshots/89_neon_mode_select.webp)
+![How to Play](Screenshots/90_neon_how_to_play.webp)
+![Options: sound](Screenshots/91_neon_options_sound.webp)
+![Options: display](Screenshots/92_neon_options_display.webp)
+![Options: controls](Screenshots/93_neon_options_controls.webp)
+![The new speedometer in the Chase](Screenshots/94_neon_speedometer.webp)
 
 ### 6.17 A sunset sky for the Knockout
 

@@ -182,6 +182,9 @@ public class RaceHUD : MonoBehaviour
 
         // The start menu has the screen to itself.
         if (GameState.Current == GameState.State.Menu) return;
+        // The full-screen BUSTED / results screens have the screen to themselves too (the timer used to
+        // show through behind the title).
+        if (GameState.Current == GameState.State.Busted) return;
 
         float kmh = playerCar != null ? Mathf.Abs(playerCar.ForwardSpeed) * 3.6f : 0f;
         // Speedometer in the neon style: big number, small cyan unit, and a thin bar that fills with speed.

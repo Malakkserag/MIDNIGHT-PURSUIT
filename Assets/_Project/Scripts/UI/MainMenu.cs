@@ -89,20 +89,20 @@ public class MainMenu : MonoBehaviour
         if (showOptions) { DrawOptionsPanel(new Rect(cx - 340 * s, top, 680 * s, Mathf.Min(600 * s, H - top - 30 * s))); return; }
         if (showModeSelect) { DrawModeSelect(top); return; }
 
-        float bw = 340 * s, bh = 64 * s, gap = 16 * s;
+        float bw = 460 * s, bh = 86 * s, gap = 18 * s; // big main-menu buttons
         float by = top + 10 * s;
-        if (NeonUI.Button(new Rect(cx - bw / 2, by, bw, bh), "PLAY", true, NeonUI.Appear(Since, 0.15f))) showModeSelect = true;
-        if (NeonUI.Button(new Rect(cx - bw / 2, by + (bh + gap), bw, bh), "HOW TO PLAY", false, NeonUI.Appear(Since, 0.22f))) showHowTo = true;
-        if (NeonUI.Button(new Rect(cx - bw / 2, by + 2 * (bh + gap), bw, bh), "OPTIONS", false, NeonUI.Appear(Since, 0.29f))) showOptions = true;
-        if (NeonUI.Button(new Rect(cx - bw / 2, by + 3 * (bh + gap), bw, bh), "QUIT", false, NeonUI.Appear(Since, 0.36f))) GameState.Quit();
+        if (NeonUI.Button(new Rect(cx - bw / 2, by, bw, bh), "PLAY", true, NeonUI.Appear(Since, 0.15f), 40f)) showModeSelect = true;
+        if (NeonUI.Button(new Rect(cx - bw / 2, by + (bh + gap), bw, bh), "HOW TO PLAY", false, NeonUI.Appear(Since, 0.22f), 34f)) showHowTo = true;
+        if (NeonUI.Button(new Rect(cx - bw / 2, by + 2 * (bh + gap), bw, bh), "OPTIONS", false, NeonUI.Appear(Since, 0.29f), 34f)) showOptions = true;
+        if (NeonUI.Button(new Rect(cx - bw / 2, by + 3 * (bh + gap), bw, bh), "QUIT", false, NeonUI.Appear(Since, 0.36f), 34f)) GameState.Quit();
 
         // Best escape time, in a small gold-edged card.
         float bestIn = NeonUI.Appear(Since, 0.45f);
-        Rect bc = new Rect(cx - bw / 2, by + 4 * (bh + gap) + 10 * s, bw, 56 * s);
+        Rect bc = new Rect(cx - bw / 2, by + 4 * (bh + gap) + 10 * s, bw, 62 * s);
         NeonUI.Card(bc, NeonUI.Gold, bestIn);
         float best = GameState.BestEscapeTime;
         NeonUI.Outlined(new Rect(bc.x, bc.y + 4 * s, bc.width, bc.height), best > 0f ? $"BEST ESCAPE   {best:0.0}s" : "NO RECORD YET - SET ONE!",
-            NeonUI.Head(24), NeonUI.WithA(NeonUI.Gold, bestIn), 1.5f);
+            NeonUI.Head(30), NeonUI.WithA(NeonUI.Gold, bestIn), 1.5f);
     }
 
     // ------------------------------------------------------------------ mode select
