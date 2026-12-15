@@ -449,6 +449,17 @@ The final result in the game: the sunset sky with clouds, the low sun, the neon 
 - **double the resolution** (2048 × 1024) for sharper clouds.
 
 ![Second sunset sky: gradient, fBm clouds and a sea of clouds below](Screenshots/76_sunset_sky_v2_cloud_sea.png)
+**Third version: designing for what the camera actually sees.** In the game, the second version still looked wrong. The sky was all pink, there was still a flat pink band below the horizon, and the whole Knockout had become darker. Looking closely at the screenshot explained all three:
+
+- The driving camera only sees a **narrow strip of sky**, from just below the horizon to about 25° above it. The gradient had been spread over the whole sky, so the visible strip contained only magenta and coral, and the blue was too high to ever be seen. We **squeezed the colour stops into the visible strip** (sine of the elevation from 0 to 0.42) and moved the clouds down with it.
+- That change exposed a bug: above the highest colour stop the code fell back to the **horizon** colour, so the upper sky would have turned yellow. Above the top stop it now uses the night-blue colour.
+- The "haze" that blends the sea of clouds into the horizon was so strong that, in the strip the camera sees, it **covered the clouds completely**. It is now limited to a thin glow right at the horizon.
+- The sunset **ambient light** we had added was much dimmer than the city's lighting, which made everything darker even with the Brightness setting. We raised the ambient colours and the sun, and made the arena deck a lighter grey.
+
+The preview below shows the sky the way the game camera sees it, including the game's brightness boost.
+
+![The problem in the game: pink sky, flat band, too dark](Screenshots/77_sky_v2_ingame_problem.webp)
+![Third version, seen from the game camera](Screenshots/78_sky_v3_camera_view.png)
 
 ---
 

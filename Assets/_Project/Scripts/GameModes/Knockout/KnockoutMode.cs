@@ -220,16 +220,16 @@ public class KnockoutMode : MonoBehaviour
         }
         sun.transform.rotation = Quaternion.Euler(8f, -35f, 0f);  // 8 degrees above the horizon
         sun.color = new Color(1f, 0.55f, 0.28f);
-        sun.intensity = 1.6f;
+        sun.intensity = 2.6f;
         sun.shadows = LightShadows.Soft;
         RenderSettings.sun = sun;
 
         // Ambient light in three bands that match the painted sky: purple from above, orange from the
         // horizon, dark plum from below.
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = new Color(0.42f, 0.28f, 0.55f);
-        RenderSettings.ambientEquatorColor = new Color(0.85f, 0.45f, 0.3f);
-        RenderSettings.ambientGroundColor = new Color(0.12f, 0.06f, 0.1f);
+        RenderSettings.ambientSkyColor = new Color(0.75f, 0.6f, 0.95f);
+        RenderSettings.ambientEquatorColor = new Color(1.1f, 0.7f, 0.55f);
+        RenderSettings.ambientGroundColor = new Color(0.35f, 0.22f, 0.3f);
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.Linear;
         RenderSettings.fogColor = new Color(0.98f, 0.55f, 0.35f);
@@ -266,7 +266,7 @@ public class KnockoutMode : MonoBehaviour
             new Color(1.0f, 0.58f, 0.28f),   // orange
             new Color(1.0f, 0.82f, 0.48f),   // horizon: yellow
         };
-        float[] at = { 1f, 0.62f, 0.34f, 0.16f, 0.06f, 0f }; // sin(elevation) where each colour sits
+        float[] at = { 0.42f, 0.27f, 0.16f, 0.085f, 0.035f, 0f }; // sin(elevation): squeezed into the band the game camera sees (0-25°)
 
         for (int y = 0; y < H; y++)
         {
@@ -281,7 +281,7 @@ public class KnockoutMode : MonoBehaviour
                 Color c;
                 if (s >= 0f)
                 {
-                    c = stops[stops.Length - 1];
+                    c = s >= at[0] ? stops[0] : stops[stops.Length - 1]; // above the top stop: night blue
                     for (int i = at.Length - 1; i > 0; i--)
                         if (s <= at[i - 1] && s >= at[i])
                         {
@@ -293,8 +293,8 @@ public class KnockoutMode : MonoBehaviour
                     c = Color.Lerp(c, new Color(1f, 0.6f, 0.35f), Mathf.Pow(Mathf.Max(0f, d), 6f) * 0.35f * (1f - s));
 
                     // Wispy clouds: fBm stretched sideways, strongest in a band above the horizon.
-                    float band = Mathf.Exp(-Mathf.Pow((s - 0.14f) / 0.1f, 2f)) + 0.5f * Mathf.Exp(-Mathf.Pow((s - 0.38f) / 0.08f, 2f));
-                    float n = Fbm(az * 5f, s * 26f, 5);
+                    float band = Mathf.Exp(-Mathf.Pow((s - 0.07f) / 0.05f, 2f)) + 0.6f * Mathf.Exp(-Mathf.Pow((s - 0.2f) / 0.06f, 2f));
+                    float n = Fbm(az * 6f, s * 45f, 5);
                     float cloud = Mathf.Clamp01((n - 0.48f) * 3.2f) * band;
                     Color lit = Color.Lerp(new Color(0.42f, 0.18f, 0.45f), new Color(1f, 0.62f, 0.38f), Mathf.Pow(sunSide, 1.5f));
                     Color shade = Color.Lerp(new Color(0.22f, 0.08f, 0.28f), new Color(0.75f, 0.32f, 0.35f), sunSide);
@@ -305,21 +305,21 @@ public class KnockoutMode : MonoBehaviour
                 {
                     // Sea of clouds: noise on a plane below us, seen in perspective.
                     float depth = Mathf.Max(0.02f, -s);
-                    float u = dir.x / depth * 0.35f, v = dir.z / depth * 0.35f;
+                    float u = dir.x / depth * 0.25f, v = dir.z / depth * 0.25f;
                     float n = Fbm(u + 50f, v + 50f, 5);
                     float tops = Mathf.Clamp01((n - 0.42f) * 2.5f);
                     Color lit = Color.Lerp(new Color(0.55f, 0.25f, 0.45f), new Color(1f, 0.6f, 0.4f), Mathf.Pow(sunSide, 1.3f));
                     Color gap = new Color(0.12f, 0.05f, 0.14f);
                     c = Color.Lerp(gap, lit, tops);
                     // Haze: far away (near the horizon) the clouds melt into the glowing horizon colour.
-                    float haze = Mathf.Pow(1f - depth, 6f);
+                    float haze = Mathf.Pow(Mathf.Clamp01(1f - depth * 12f), 2f); // only a thin glow right at the horizon
                     c = Color.Lerp(c, Color.Lerp(new Color(0.75f, 0.35f, 0.4f), stops[stops.Length - 1], sunSide * sunSide), haze);
                     // Straight down: darker, deep under the arena.
-                    c *= Mathf.Lerp(1f, 0.5f, Mathf.Pow(depth, 2f));
+                    c *= Mathf.Lerp(1f, 0.55f, Mathf.Pow(depth, 1.5f));
                 }
                 // Sun: a soft halo plus a small disc (kept modest so bloom doesn't turn it into a white blob).
-                c += new Color(1f, 0.55f, 0.3f) * Mathf.Pow(Mathf.Max(0f, d), 120f) * 0.6f;
-                c += new Color(1f, 0.85f, 0.6f) * Mathf.Pow(Mathf.Max(0f, d), 2500f) * 1.4f;
+                c += new Color(1f, 0.55f, 0.3f) * Mathf.Pow(Mathf.Max(0f, d), 300f) * 0.35f;
+                c += new Color(1f, 0.85f, 0.6f) * Mathf.Pow(Mathf.Max(0f, d), 4000f) * 1.0f;
                 c.a = 1f;
                 px[y * W + x] = c;
             }
@@ -359,7 +359,7 @@ public class KnockoutMode : MonoBehaviour
                 string n = mats[i] != null ? mats[i].name : "";
                 var m = new Material(lit != null ? lit : mats[i].shader) { name = n };
                 (Color color, float smooth, float metal, float glow) look =
-                    n.StartsWith("Deck") ? (new Color(0.1f, 0.1f, 0.12f), 0.7f, 0.2f, 0f) :
+                    n.StartsWith("Deck") ? (new Color(0.22f, 0.22f, 0.25f), 0.7f, 0.2f, 0f) :
                     n.StartsWith("Hull") ? (new Color(0.06f, 0.06f, 0.08f), 0.5f, 0.8f, 0f) :
                     n.StartsWith("Metal") ? (new Color(0.45f, 0.47f, 0.52f), 0.75f, 0.9f, 0f) :
                     n.StartsWith("NeonCyan") ? (new Color(0.15f, 0.9f, 1f), 0.5f, 0f, 4f) :
