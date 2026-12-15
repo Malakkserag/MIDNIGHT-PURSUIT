@@ -99,7 +99,7 @@ public class GLMinimap : MonoBehaviour
         foreach (SimpleCarController c in FindObjectsByType<SimpleCarController>(FindObjectsSortMode.None))
         {
             if (c.GetComponent<PoliceChaseAI>() != null) police.Add(c);
-            else if (c.GetComponent<TrafficCar>() == null && c.GetComponent<KnockoutAI>() == null) player = c;
+            else if (c.GetComponent<TrafficCar>() == null && c.GetComponent<KnockoutAI>() == null && c.GetComponent<RaceRival>() == null) player = c;
         }
         pickups.AddRange(FindObjectsByType<Pickup>(FindObjectsSortMode.None));
     }

@@ -40,7 +40,7 @@ public class SpeedLines : MonoBehaviour
         {
             nextScan = Time.time + 1f;
             foreach (SimpleCarController c in FindObjectsByType<SimpleCarController>(FindObjectsSortMode.None))
-                if (c.GetComponent<PoliceChaseAI>() == null && c.GetComponent<TrafficCar>() == null && c.GetComponent<KnockoutAI>() == null) player = c;
+                if (c.GetComponent<PoliceChaseAI>() == null && c.GetComponent<TrafficCar>() == null && c.GetComponent<KnockoutAI>() == null && c.GetComponent<RaceRival>() == null) player = c;
         }
         for (int i = 0; i < count; i++)
         {

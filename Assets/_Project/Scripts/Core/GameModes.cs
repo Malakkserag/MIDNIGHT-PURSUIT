@@ -20,13 +20,16 @@ public static class GameModes
         public Color color;
     }
 
+    /// <summary>The main city scene: the Chase and the Knockout both run in it.</summary>
+    public const string CityScene = "City_Chase";
+
     public static readonly Info[] All =
     {
         new Info
         {
             mode = Mode.Chase, title = "CHASE",
             description = "Three police cars are hunting you.\nEscape for as long as you can.",
-            scene = null, color = new Color(1f, 0.25f, 0.25f),
+            scene = CityScene, color = new Color(1f, 0.25f, 0.25f),
         },
         new Info
         {
@@ -44,22 +47,26 @@ public static class GameModes
         {
             mode = Mode.Knockout, title = "KNOCKOUT",
             description = "Push the other cars off the\nplatform. Last car standing wins.",
-            scene = null, color = new Color(1f, 0.3f, 0.8f), // runs in the city scene (KnockoutMode)
+            scene = CityScene, color = new Color(1f, 0.3f, 0.8f), // runs in the city scene (KnockoutMode)
         },
     };
 
     /// <summary>The mode being played right now.</summary>
     public static Mode Current { get; private set; } = Mode.Chase;
 
+    /// <summary>Playable if it runs in the scene we're in, or its scene is in Build Settings.</summary>
     public static bool IsAvailable(Info info) =>
-        string.IsNullOrEmpty(info.scene) || Application.CanStreamedLevelBeLoaded(info.scene);
+        string.IsNullOrEmpty(info.scene) || info.scene == SceneManager.GetActiveScene().name ||
+        Application.CanStreamedLevelBeLoaded(info.scene);
 
     /// <summary>Starts the chosen mode: in this scene for Chase, otherwise loads the mode's scene.</summary>
     public static void Start(Info info)
     {
         if (!IsAvailable(info)) return;
         Current = info.mode;
-        if (string.IsNullOrEmpty(info.scene))
+        // Already in the right scene (e.g. Chase from the city's menu): just start playing.
+        // Otherwise load the mode's scene (e.g. Chase chosen from the race scene's menu goes back to the city).
+        if (string.IsNullOrEmpty(info.scene) || info.scene == SceneManager.GetActiveScene().name)
         {
             GameState.StartGame();
             return;

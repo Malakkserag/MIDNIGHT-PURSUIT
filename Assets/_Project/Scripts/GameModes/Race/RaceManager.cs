@@ -113,6 +113,15 @@ public class RaceManager : MonoBehaviour
         // Reuse the shared systems (added as components, their code is not changed).
         if (GetComponent<AudioManager>() == null) gameObject.AddComponent<AudioManager>();
         if (GetComponent<MainMenu>() == null) gameObject.AddComponent<MainMenu>();   // start + pause menus
+        // The game's shared look (same as the chase): our Blender cars, the neon city with wet roads,
+        // brightness + post-processing, glossy reflections, driving effects and speed lines.
+        if (GetComponent<SceneBrightness>() == null) gameObject.AddComponent<SceneBrightness>();
+        if (GetComponent<CarSkins>() == null) gameObject.AddComponent<CarSkins>();
+        if (GetComponent<CarShine>() == null) gameObject.AddComponent<CarShine>();
+        if (GetComponent<CityAtmosphere>() == null) gameObject.AddComponent<CityAtmosphere>();
+        if (GetComponent<CarEffects>() == null) gameObject.AddComponent<CarEffects>();
+        if (GetComponent<CameraShake>() == null) gameObject.AddComponent<CameraShake>();
+        if (GetComponent<SpeedLines>() == null) gameObject.AddComponent<SpeedLines>();
         if (GetComponent<RaceMinimap>() == null) gameObject.AddComponent<RaceMinimap>(); // zoomed to the race area
         if (GetComponent<RaceHUDView>() == null) gameObject.AddComponent<RaceHUDView>();         // position, time, speed
         if (GetComponent<RaceResults>() == null) gameObject.AddComponent<RaceResults>();         // finish screen

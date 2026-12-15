@@ -65,7 +65,7 @@ public class CarSkins : MonoBehaviour
 
         bool police = car.GetComponent<PoliceChaseAI>() != null;
         // (Not PlayerControlled: the Knockout switches it off during the countdown.)
-        bool player = !police && car.GetComponent<TrafficCar>() == null && car.GetComponent<KnockoutAI>() == null;
+        bool player = !police && car.GetComponent<TrafficCar>() == null && car.GetComponent<KnockoutAI>() == null && car.GetComponent<RaceRival>() == null;
         string style = player ? PlayerStyle : police ? PoliceStyle : OtherStyles[Random.Range(0, OtherStyles.Length)];
         Color paint = player ? playerPaint : police ? policePaint : PaintFor(car);
 

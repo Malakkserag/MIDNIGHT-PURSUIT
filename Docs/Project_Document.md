@@ -524,6 +524,19 @@ The beam still looked solid in that test, for the same reason as the square smok
 ![The HELI marker and the warning card](Screenshots/102_helicopter_marker.webp)
 - **Near miss:** passing very close beside a traffic car at speed without touching it gives **+2 seconds** of escape time and a "NEAR MISS!" message. The car's position is checked in the player's local space, to know whether it is beside or behind, and a touch during the pass cancels the bonus.
 
+### 6.20 Race mode (by Chantal) joins the game
+
+The **Race** mode was built by Chantal on her own branch (`feature/chantal-race`), in her own scene and in its own folder (`Scripts/GameModes/Race/`): a route of checkpoints through the city with a start grid and a finish line, a **3 - 2 - 1 - GO!** countdown, AI rival cars that drive the route, a race HUD (position, time and speed), a minimap zoomed to the race area, and a finish screen with a leaderboard and the best time. Her `RaceManager` replaces the chase HUD in the race scene, so the police, the wanted level and the helicopter are not part of the race.
+
+**Merging without conflicts.** Before merging, we compared her branch with ours from the point where they split. Because every team member worked only in their own scene and their own folder (the rules from the start of the project), she had **only added new files** and had not changed any file we had changed, so Git merged everything with **no conflicts**. The merge was done on a separate branch (`feature/merge-race`), so the main work stayed safe until it was tested.
+
+**Fitting it into the game:**
+
+- Her scene was copied as `Scenes/Mode_Race.unity` and added to the **Build Settings** together with the city scene. The RACE card on the mode select screen checks whether the mode's scene is in the Build Settings, so it became playable without changing the menu code (section 6.8).
+- The Chase and the Knockout now name their scene (`City_Chase`). A mode chosen from the scene it runs in simply starts, and a mode chosen from another scene loads its own scene. So choosing Chase or Knockout from the race's menu goes back to the city.
+- Our shared look was added to the race with a few lines in `RaceManager`: our Blender cars, the neon city with wet roads and signs, brightness and post-processing, glossy reflections, the driving effects and speed lines. Her race logic (checkpoints, countdown, rivals, leaderboard) was not changed.
+- Several of our scripts find "the player" as the car that is not police, traffic or a Knockout rival. Her **rival cars** would have matched that too (all getting the player's Spider), so race rivals are now excluded as well.
+
 ### 6.19 A sunset sky for the Knockout
 
 The Chase keeps its midnight sky, but the Knockout, high above the city, is fought at **sunset**.
@@ -593,6 +606,7 @@ All game code is in `Assets/_Project/Scripts/`, grouped into folders by what it 
 | `AI/` | `PoliceChaseAI`, `PoliceSpawner`, `TrafficCar`, `TrafficManager` | Police pathfinding, ramming and busting, interceptors and the warning, civilian traffic |
 | `Audio/` | `ProcAudio`, `AudioManager`, `CarAudio` | Generated sounds, listener and volume, each car's engine/siren/crash sounds |
 | `VFX/` | `Sparks`, `CarShine`, `CityAtmosphere`, `CarEffects`, `CarFx`, `CameraShake` | Crash sparks, glossy car paint with realtime reflections, wet roads, neon signs and fog |
+| `GameModes/Race/` | `RaceManager`, `RaceRoute`, `RaceCheckpoint`, `RaceStartGrid`, `RaceRival`, `RaceRivalSpawner`, `RaceHUDView`, `RaceRouteHUD`, `RaceMinimap`, `RaceResults` | Race mode (by Chantal): route and checkpoints, countdown, AI rivals, race HUD, minimap and leaderboard |
 | `Gameplay/` | `Pickup`, `PickupSpawner`, `WantedSystem`, `PoliceHelicopter` | Power-ups and messages, wanted level and near misses, the police helicopter |
 | `UI/` | `RaceHUD`, `MainMenu`, `NeonUI`, `GLMinimap` | HUD, menus/options/mode select, shared neon UI style, OpenGL minimap |
 | `Core/` | `GameState`, `GameSettings`, `GameModes`, `SceneBrightness` | Game flow (Menu → Playing ⇄ Paused → Busted), saved settings, list of game modes, brightness and post-processing |
