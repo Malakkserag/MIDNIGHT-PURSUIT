@@ -1,48 +1,49 @@
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 /// <summary>
-/// Makes the night scene brighter (or darker) from the Brightness setting in OPTIONS → DISPLAY.
-/// It scales the scene's ambient light (the light that reaches every surface, even in shadow)
-/// and, less strongly, the directional "moon" light. The original values are remembered, so the
-/// setting can be changed any time without the light building up.
+/// Brightness setting (OPTIONS → DISPLAY) for the whole picture.
+///
+/// It works like a camera's exposure: a global URP post-processing Volume with a Color Adjustments
+/// "Post Exposure" override brightens or darkens every pixel on screen. The first version changed
+/// the scene's ambient light colours instead, but that had no visible effect: URP uses the ambient
+/// light that was baked into the scene, so changing the colours at runtime did nothing.
 /// RaceHUD adds this component automatically.
 /// </summary>
 public class SceneBrightness : MonoBehaviour
 {
-    private Color ambient, sky, equator, ground;
-    private Light[] directional;
-    private float[] baseIntensity;
+    private ColorAdjustments adjust;
     private float applied = -1f;
 
-    /// <summary>Brightness setting (0..1) → light multiplier (0.7x .. 3.5x, default 2.1x).</summary>
-    public static float Factor => Mathf.Lerp(0.7f, 3.5f, GameSettings.Brightness);
+    /// <summary>Brightness setting (0..1) → exposure in stops (-1 .. +2.5, default about +0.75 = 1.7x).</summary>
+    public static float ExposureStops => Mathf.Lerp(-1f, 2.5f, GameSettings.Brightness);
 
     private void Awake()
     {
-        ambient = RenderSettings.ambientLight;
-        sky = RenderSettings.ambientSkyColor;
-        equator = RenderSettings.ambientEquatorColor;
-        ground = RenderSettings.ambientGroundColor;
-
-        var lights = FindObjectsByType<Light>(FindObjectsSortMode.None);
-        directional = System.Array.FindAll(lights, l => l.type == LightType.Directional);
-        baseIntensity = new float[directional.Length];
-        for (int i = 0; i < directional.Length; i++) baseIntensity[i] = directional[i].intensity;
+        var go = new GameObject("BrightnessVolume");
+        go.transform.SetParent(transform, false);
+        Volume volume = go.AddComponent<Volume>();
+        volume.isGlobal = true;
+        volume.priority = 100f; // wins over any other volume in the scene
+        volume.profile = ScriptableObject.CreateInstance<VolumeProfile>();
+        adjust = volume.profile.Add<ColorAdjustments>(true);
+        adjust.postExposure.overrideState = true;
     }
 
     private void Update()
     {
-        float f = Factor;
-        if (Mathf.Approximately(f, applied)) return;
-        applied = f;
+        // Post-processing must be on for the camera, or volumes have no effect.
+        Camera cam = Camera.main;
+        if (cam != null)
+        {
+            var data = cam.GetUniversalAdditionalCameraData();
+            if (data != null && !data.renderPostProcessing) data.renderPostProcessing = true;
+        }
 
-        RenderSettings.ambientLight = ambient * f;
-        RenderSettings.ambientSkyColor = sky * f;
-        RenderSettings.ambientEquatorColor = equator * f;
-        RenderSettings.ambientGroundColor = ground * f;
-        // The moon light changes less, so shadows still look like night.
-        float moon = Mathf.Lerp(1f, f, 0.5f);
-        for (int i = 0; i < directional.Length; i++)
-            if (directional[i] != null) directional[i].intensity = baseIntensity[i] * moon;
+        float stops = ExposureStops;
+        if (Mathf.Approximately(stops, applied)) return;
+        applied = stops;
+        adjust.postExposure.value = stops;
     }
 }

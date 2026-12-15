@@ -20,6 +20,8 @@ public class AudioManager : MonoBehaviour
         // A pause left over from the last run (e.g. stopped while paused) would mute everything.
         AudioListener.pause = false;
         EnsureListener();
+        Debug.Log($"[Audio] Listener on '{(listener != null ? listener.gameObject.name : "NONE")}', " +
+                  $"volume {GameSettings.ListenerVolume:0.00} (master {GameSettings.Master:0.00}, muted {GameSettings.Muted})");
     }
 
     /// <summary>
@@ -43,6 +45,7 @@ public class AudioManager : MonoBehaviour
             foreach (Camera c in FindObjectsByType<Camera>(FindObjectsSortMode.None))
                 if (c.isActiveAndEnabled && c.targetTexture == null) { cam = c; break; } // not the minimap camera
         listener = (cam != null ? cam.gameObject : gameObject).AddComponent<AudioListener>();
+        Debug.Log($"[Audio] No active listener found, added one to '{listener.gameObject.name}'.");
     }
 
     private void Update()
