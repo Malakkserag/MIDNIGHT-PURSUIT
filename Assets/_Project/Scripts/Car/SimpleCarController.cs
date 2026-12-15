@@ -243,6 +243,11 @@ public class SimpleCarController : MonoBehaviour
     /// <summary>True while the car is sliding from a hit (Knockout AI gives up control then).</summary>
     public bool IsStunned => stunTimer > 0f;
 
+    /// <summary>Handbrake held (drifting). Used by the tyre-smoke / skid-mark effects.</summary>
+    public bool Handbrake => handbrake;
+    /// <summary>Current throttle input, -1 (brake/reverse) .. 1.</summary>
+    public float Throttle => throttleInput;
+
     private float troubleTimer;
 
     private bool CheckGrounded()

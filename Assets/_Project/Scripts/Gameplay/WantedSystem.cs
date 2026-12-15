@@ -1,0 +1,156 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Chase-mode gameplay that grows the longer the player escapes:
+/// - WANTED LEVEL (1 to 5 stars, one more every 40 s of escape time), shown under the timer. Each
+///   level makes every police car 6% faster; at 3 and 5 stars an extra interceptor joins; at 3 stars
+///   the police HELICOPTER arrives and follows the player with a spotlight.
+/// - NEAR MISS bonus: passing very close to a traffic car at speed without touching it gives +2 s of
+///   escape time and a "NEAR MISS!" message.
+/// Not active in the Knockout.
+/// RaceHUD adds this component automatically.
+/// </summary>
+public class WantedSystem : MonoBehaviour
+{
+    [SerializeField] private float secondsPerStar = 40f;
+    [SerializeField] private int maxStars = 5;
+    [SerializeField] private float speedPerStar = 0.06f;
+    [Header("Near miss")]
+    [SerializeField] private float nearMissGap = 2.6f;   // metres between the car bodies' centres (side)
+    [SerializeField] private float nearMissSpeed = 22f;  // m/s (~80 km/h)
+    [SerializeField] private float nearMissBonus = 2f;   // seconds
+
+    private RaceHUD hud;
+    private int stars = 1;
+    private float starFlash;
+    private bool heliSpawned;
+    private SimpleCarController player;
+    private readonly Dictionary<int, float> passed = new Dictionary<int, float>(); // traffic id → time of last bonus
+    private readonly Dictionary<int, bool> touched = new Dictionary<int, bool>();
+    private float nextScan;
+    private readonly List<TrafficCar> traffic = new List<TrafficCar>();
+
+    private void Awake()
+    {
+        hud = GetComponent<RaceHUD>();
+        PoliceChaseAI.WantedSpeedMultiplier = 1f;
+    }
+
+    private void Update()
+    {
+        if (KnockoutMode.Active || hud == null) { PoliceChaseAI.WantedSpeedMultiplier = 1f; return; }
+        if (Time.time >= nextScan)
+        {
+            nextScan = Time.time + 0.5f;
+            traffic.Clear();
+            traffic.AddRange(FindObjectsByType<TrafficCar>(FindObjectsSortMode.None));
+            if (player == null)
+                foreach (SimpleCarController c in FindObjectsByType<SimpleCarController>(FindObjectsSortMode.None))
+                    if (c.GetComponent<PoliceChaseAI>() == null && c.GetComponent<TrafficCar>() == null && c.GetComponent<KnockoutAI>() == null) player = c;
+        }
+        if (!GameState.IsPlaying) return;
+
+        // Wanted level.
+        int level = Mathf.Clamp(1 + (int)(hud.EscapeTime / secondsPerStar), 1, maxStars);
+        if (level > stars)
+        {
+            stars = level;
+            starFlash = Time.time;
+            PickupSpawner.ShowToast(new string('*', stars) + "  WANTED LEVEL " + stars, new Color(1f, 0.78f, 0.2f));
+            CameraShake.Add(0.2f);
+            if (stars == 3 || stars == 5)
+            {
+                PoliceSpawner spawner = GetComponent<PoliceSpawner>();
+                if (spawner != null) spawner.SpawnExtra();
+            }
+            if (stars >= 3 && !heliSpawned)
+            {
+                heliSpawned = true;
+                PoliceHelicopter.Spawn(player);
+                PickupSpawner.ShowToast("POLICE HELICOPTER!", new Color(1f, 0.3f, 0.3f));
+            }
+        }
+        PoliceChaseAI.WantedSpeedMultiplier = 1f + speedPerStar * (stars - 1);
+
+        CheckNearMisses();
+    }
+
+    private void CheckNearMisses()
+    {
+        if (player == null) return;
+        Rigidbody prb = player.GetComponent<Rigidbody>();
+        if (prb == null || prb.linearVelocity.magnitude < nearMissSpeed) return;
+        Vector3 pp = player.transform.position;
+        foreach (TrafficCar t in traffic)
+        {
+            if (t == null) continue;
+            int id = t.GetInstanceID();
+            Vector3 local = player.transform.InverseTransformPoint(t.transform.position);
+            float side = Mathf.Abs(local.x), along = local.z;
+            // Touching? Then no bonus for this pass.
+            if (side < 2.0f && Mathf.Abs(along) < 4.2f) touched[id] = true;
+            // Just passed it (it's now right beside / slightly behind us, very close, and we didn't touch).
+            bool besideClose = side < nearMissGap && side > 1.9f && along < 0.5f && along > -3f;
+            if (besideClose && !(touched.TryGetValue(id, out bool hit) && hit))
+            {
+                if (passed.TryGetValue(id, out float last) && Time.time - last < 4f) continue;
+                passed[id] = Time.time;
+                hud.AddEscapeTime(nearMissBonus);
+                PickupSpawner.ShowToast($"NEAR MISS!  +{nearMissBonus:0}s", new Color(0.15f, 0.9f, 1f));
+            }
+            if ((t.transform.position - pp).sqrMagnitude > 30f * 30f) touched.Remove(id); // reset once far away
+        }
+    }
+
+    private static Material glMat;
+
+    private void OnGUI()
+    {
+        if (Event.current.type != EventType.Repaint) return;
+        if (KnockoutMode.Active || GameState.Current != GameState.State.Playing) return;
+        if (glMat == null)
+        {
+            glMat = new Material(Shader.Find("Hidden/Internal-Colored")) { hideFlags = HideFlags.HideAndDontSave };
+            glMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            glMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            glMat.SetInt("_Cull", (int)UnityEngine.Rendering.CullMode.Off);
+            glMat.SetInt("_ZTest", (int)UnityEngine.Rendering.CompareFunction.Always);
+        }
+
+        // Stars under the escape timer, drawn with OpenGL (GL.TRIANGLES): gold for the current level,
+        // dim for the rest; the newest star pops in bigger and shrinks into place.
+        float s = NeonUI.Scale, r = 15 * s, gap = 40 * s;
+        float x0 = Screen.width / 2f - (maxStars - 1) * gap / 2f, y = 128 * s;  // GUI pixels: y from the top
+        float pop = Mathf.Clamp01((Time.time - starFlash) / 0.4f);
+        glMat.SetPass(0);
+        GL.PushMatrix();
+        GL.LoadPixelMatrix();
+        GL.Begin(GL.TRIANGLES);
+        for (int i = 0; i < maxStars; i++)
+        {
+            bool on = i < stars;
+            float k = (on && i == stars - 1) ? Mathf.Lerp(1.6f, 1f, pop) : 1f;
+            Vector2 c = new Vector2(x0 + i * gap, y);
+            Star(c, r * k + 2.5f * s, new Color(0f, 0f, 0f, 0.8f));                       // dark outline
+            Star(c, r * k, on ? new Color(1f, 0.78f, 0.2f) : new Color(1f, 1f, 1f, 0.22f));
+        }
+        GL.End();
+        GL.PopMatrix();
+    }
+
+    /// <summary>A 5-pointed star as a fan of 10 triangles around its centre; the outline points
+    /// alternate between the outer radius and an inner radius (0.45 of it).</summary>
+    private static void Star(Vector2 c, float r, Color col)
+    {
+        GL.Color(col);
+        for (int i = 0; i < 10; i++)
+        {
+            float a0 = (i * 36f - 90f) * Mathf.Deg2Rad, a1 = ((i + 1) * 36f - 90f) * Mathf.Deg2Rad; // -90 = pointing up (y down)
+            float r0 = i % 2 == 0 ? r : r * 0.45f, r1 = (i + 1) % 2 == 0 ? r : r * 0.45f;
+            GL.Vertex3(c.x, c.y, 0);
+            GL.Vertex3(c.x + Mathf.Cos(a0) * r0, c.y + Mathf.Sin(a0) * r0, 0);
+            GL.Vertex3(c.x + Mathf.Cos(a1) * r1, c.y + Mathf.Sin(a1) * r1, 0);
+        }
+    }
+}

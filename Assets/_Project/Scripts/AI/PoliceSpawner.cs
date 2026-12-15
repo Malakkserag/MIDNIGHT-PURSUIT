@@ -78,6 +78,21 @@ public class PoliceSpawner : MonoBehaviour
         }
     }
 
+    /// <summary>Wanted level up: one more interceptor joins, next to an existing police car (out of the
+    /// player's way; its own respawn logic brings it behind the player if it is far).</summary>
+    public void SpawnExtra()
+    {
+        PoliceChaseAI original = FindAnyObjectByType<PoliceChaseAI>();
+        if (original == null) return;
+        Transform t = original.transform;
+        GameObject clone = Instantiate(original.gameObject, t.position + t.right * 5f + Vector3.up * 0.5f, t.rotation);
+        clone.name = "PoliceInterceptor_Wanted";
+        foreach (CarAudio a in clone.GetComponents<CarAudio>()) DestroyImmediate(a);
+        foreach (AudioSource src in clone.GetComponents<AudioSource>()) DestroyImmediate(src);
+        foreach (Transform child in clone.transform) if (child.name.StartsWith("Body_") || child.name == "UnderglowLight" || child.name == "CarFX") Destroy(child.gameObject);
+        clone.GetComponent<PoliceChaseAI>().MakeInterceptor(interceptorSpeed, interceptorAcceleration);
+    }
+
     private void UpdateWarning()
     {
         float nearest = float.MaxValue;

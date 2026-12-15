@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -59,6 +59,9 @@ public class PoliceChaseAI : MonoBehaviour
     private float reverseTimer;
     private float closeTimer;
     private float timeAlive;
+
+    /// <summary>Set by WantedSystem: police top speed grows with the wanted level (1 = normal).</summary>
+    public static float WantedSpeedMultiplier = 1f;
 
     public Transform Target
     {
@@ -149,7 +152,7 @@ public class PoliceChaseAI : MonoBehaviour
 
         // Catch-up: the further behind, the faster (up to catchUpBoost x normal top speed).
         float boost = Mathf.Lerp(1f, catchUpBoost, Mathf.InverseLerp(40f, 150f, distance));
-        car.SetMaxSpeed(maxSpeed * boost);
+        car.SetMaxSpeed(maxSpeed * boost * WantedSpeedMultiplier);
 
         float gap = BodyGap();
         bool nearTarget = gap < touchGap + 2f;

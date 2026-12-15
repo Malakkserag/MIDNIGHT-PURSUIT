@@ -73,7 +73,8 @@ public class CarSkins : MonoBehaviour
         if (prefab == null) return;
 
         // Hide the old model's meshes (keep lights, colliders and scripts).
-        foreach (Renderer r in car.GetComponentsInChildren<Renderer>()) r.enabled = false;
+        foreach (Renderer r in car.GetComponentsInChildren<Renderer>())
+            if (!IsEffect(r)) r.enabled = false;
 
         GameObject model = Instantiate(prefab, car.transform, false);
         model.name = "Body_" + style;
@@ -116,6 +117,9 @@ public class CarSkins : MonoBehaviour
         foreach (Transform t in model.GetComponentsInChildren<Transform>())
             if (t.name.StartsWith("Wheel_")) s.wheels.Add(t);
     }
+
+    /// <summary>Smoke, flames and skid marks (CarEffects) must stay visible when the old model is hidden.</summary>
+    private static bool IsEffect(Renderer r) => r is ParticleSystemRenderer || r is TrailRenderer;
 
     private GameObject LoadStyle(string style)
     {

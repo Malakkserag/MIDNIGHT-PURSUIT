@@ -98,6 +98,7 @@ public class CarAudio : MonoBehaviour
         nextCrash = Time.time + 0.2f;
 
         float strength = Mathf.InverseLerp(crashThreshold, 20f, impact);
+        if (isPlayer) CameraShake.Add(0.25f + 0.6f * strength); // the player feels every hit
         // Car-vs-car: only one of the two cars makes the sound/sparks, so it isn't doubled.
         var other = collision.rigidbody != null ? collision.rigidbody.GetComponent<CarAudio>() : null;
         if (other != null && other.GetInstanceID() < GetInstanceID()) return;

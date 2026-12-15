@@ -75,6 +75,9 @@ public class RaceHUD : MonoBehaviour
     /// <summary>Bonus seconds (TIME pickup).</summary>
     public void AddEscapeTime(float seconds) => escapeTime += seconds;
 
+    /// <summary>Seconds escaped so far in this run (the wanted level grows with it).</summary>
+    public float EscapeTime => escapeTime;
+
     private void Awake()
     {
         GameState.OnSceneStart();
@@ -87,6 +90,10 @@ public class RaceHUD : MonoBehaviour
         if (GetComponent<SceneBrightness>() == null) gameObject.AddComponent<SceneBrightness>();
         if (GetComponent<CarShine>() == null) gameObject.AddComponent<CarShine>();
         if (GetComponent<CityAtmosphere>() == null) gameObject.AddComponent<CityAtmosphere>();
+        if (GetComponent<CarEffects>() == null) gameObject.AddComponent<CarEffects>();   // smoke, skids, nitro flames, police glow
+        if (GetComponent<CameraShake>() == null) gameObject.AddComponent<CameraShake>();
+        if (GetComponent<SpeedLines>() == null) gameObject.AddComponent<SpeedLines>();
+        if (GetComponent<WantedSystem>() == null) gameObject.AddComponent<WantedSystem>(); // stars, harder police, helicopter, near misses
         if (GetComponent<CarSkins>() == null) gameObject.AddComponent<CarSkins>();
         menu = GetComponent<MainMenu>();
         if (menu == null) menu = gameObject.AddComponent<MainMenu>();
@@ -209,7 +216,7 @@ public class RaceHUD : MonoBehaviour
         {
             // Neon style: dark violet track with a pink edge, a fill that goes orange → red, a pulsing label.
             float bs = NeonUI.Scale;
-            Rect bar = new Rect(Screen.width / 2f - 170 * bs, timerBottom + 8 * bs, 340 * bs, 16 * bs);
+            Rect bar = new Rect(Screen.width / 2f - 170 * bs, timerBottom + 44 * bs, 340 * bs, 16 * bs); // below the wanted stars
             NeonUI.Fill(new Rect(bar.x - 3 * bs, bar.y - 3 * bs, bar.width + 6 * bs, bar.height + 6 * bs), new Color(1f, 0.3f, 0.8f, 0.8f));
             NeonUI.Fill(bar, new Color(0.06f, 0.03f, 0.12f, 0.95f));
             NeonUI.Fill(new Rect(bar.x, bar.y, bar.width * bust, bar.height), Color.Lerp(new Color(1f, 0.6f, 0f), new Color(1f, 0.15f, 0.15f), bust));

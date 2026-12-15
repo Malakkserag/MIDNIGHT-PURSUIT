@@ -306,6 +306,8 @@ At one point the game had **no sound at all**, and Unity's Console kept repeatin
 
 Our first fix made the script add the listener earlier and try other cameras, but the problem stayed. So we used a more reliable fix: the listener is now **saved permanently on the main camera inside the scene**, so it exists before any script runs. The script still checks every frame and switches the listener back on if anything disables it, and it prints one line in the Console at start-up (which object has the listener, the volume and whether sound is muted). That line makes any future sound problem easy to diagnose. It also clears a "paused" audio state that could be left over if the game was stopped while paused.
 
+Later the game went silent again except for some sounds. The diagnostic line in the Console showed `muted True`: the **"Mute all sound"** option had been switched on, and because settings are saved between sessions, the game stayed silent. The option was a small box with a large *invisible* click area, so it was easy to turn on by accident. We unmuted it once automatically, replaced it with a clear **ON / OFF** button in Options, and added a "SOUND MUTED" label on the HUD so the game is never silent without saying so.
+
 ### 6.11 Brightness and picture quality
 
 Players found the night city **too dark** to drive in comfortably, so we added a **Brightness** slider in a new **DISPLAY** tab in Options.
@@ -428,6 +430,12 @@ In the image above, the white areas are open to the sky (the bonnet and the boot
 
 We also gave the paint **metallic flakes**: a small generated **normal map** in which each pixel's surface direction is tilted slightly at random. A normal map changes how light reflects without changing the shape, so the paint's highlights break up into tiny sparkles, like the aluminium flakes in real metallic paint. Finally, the reflection probe's resolution was doubled (256 pixels per face) for sharper reflections in the clear coat.
 
+**Surface textures for the other parts.** Only the paint had detail, so the dark trim, tyres and rims still looked like flat plastic. We generate three more textures in code, each with a **normal map** computed from a height pattern (the surface slope is the difference between neighbouring heights):
+
+- **Carbon fibre** on the trim (splitter, diffuser, side skirts, spoiler legs): a 2×2 twill weave, where strands alternate direction in a diagonal checker pattern and each strand is rounded across its width, so the weave catches the light.
+- **Rubber grain** on the tyres: fine random bumps and a matte, slightly lighter black, so the tyres read as rubber.
+- **Brushed metal** on the rims and exhausts: fine parallel scratches that stretch the highlights, like machined alloy.
+
 **In the game (`CarSkins.cs`).** Every car is given its body automatically: the old model is only hidden, so physics, colliders, siren lights and AI stay exactly the same. The script finds the headlight and tail-light materials to turn each model the right way round, scales it to the car's collider, and gives every material its real look by name. It also spins the four wheels: the angle a wheel turns is the distance travelled divided by its radius (in radians). Traffic cars get a random style and colour; Knockout rivals keep their colour so the player can still tell them apart.
 
 Problems found by rendering test images before going into Unity, and fixed: wheel spokes that flew away from the car (a rotation applied around the wrong point), black boxes over the wheels, side mirrors floating in the air once the body narrowed at the top, an open-top windscreen lying almost flat, and a chrome strip that came out as a white plate.
@@ -455,7 +463,7 @@ Problems found by rendering test images before going into Unity, and fixed: whee
 The new Knockout results screen looked so much better than the rest of the interface that we rebuilt **every screen** in the same style. All the shared pieces live in one helper class, UI/NeonUI.cs, so every screen looks consistent:
 
 - **Colours:** neon pink and cyan for accents, yellow for the main action, gold for records, red for failure, green for success.
-- **Typography:** the Impact headline font for titles, buttons and numbers, always with a dark outline so it reads over any background.
+- **Typography:** the Impact headline font for titles, buttons and numbers, always with a dark outline so it reads over any background. All text in the game is **bold and upright** (no italics), for a consistent, easy-to-read look.
 - **Backdrop:** a violet-to-black gradient with a pink neon line at the top and a cyan one at the bottom. The start menu uses a lighter version so the city flying past stays visible.
 - **Cards:** dark violet panels with a coloured top edge (and optionally a colour bar at the bottom), and a pulsing glow for whatever is highlighted.
 - **Buttons:** a yellow primary button and dark violet secondary buttons, with a glow when the mouse is over them.
@@ -483,7 +491,24 @@ We considered building a new city for the Chase, but the police and traffic AI a
 
 ![The neon city: wet roads, signs and the new minimap](Screenshots/95_neon_city_wet_roads.webp)
 
-### 6.18 A sunset sky for the Knockout
+### 6.18 Effects and gameplay for the Chase
+
+**Driving effects** (`VFX/CarEffects.cs`, `VFX/CarFx.cs`), all built in code:
+
+- **Skid marks:** while the tyres slide (drifting with the handbrake, sliding sideways, or braking hard at speed), each rear wheel leaves a dark ribbon on the road using a `TrailRenderer` laid flat on the ground. The ribbons fade after five seconds.
+- **Tyre smoke:** a particle system at each rear wheel puffs grey smoke while sliding. More slide means more smoke, and the puffs grow and fade as they rise.
+- **Nitro flames:** while nitro is active, short, fast particles shoot out of the exhaust (blue-hot at the start, then orange, then red as they fade), with a flickering orange light.
+- **Police glow:** each police car has two low coloured lights, red and blue, that flash alternately onto the wet road around it.
+- **Camera shake** (`VFX/CameraShake.cs`): every crash adds "trauma", and the shake strength is trauma squared, so small bumps barely shake while big crashes shake hard. The movement uses Perlin noise, which gives a smooth, natural shake instead of random jitter, and it fades away over time.
+- **Speed lines** (`UI/SpeedLines.cs`): above about 170 km/h, thin white streaks rush outwards around the edges of the screen, drawn with OpenGL lines (`GL.LINES`). They get longer, brighter and more numerous with speed, and the middle of the screen stays clear.
+
+**Wanted level, helicopter and near misses** (`Gameplay/WantedSystem.cs`, `Gameplay/PoliceHelicopter.cs`):
+
+- **Wanted level:** one more star every 40 seconds of escape time, up to five. The stars sit under the timer and are drawn with OpenGL: each star is a fan of 10 triangles whose points alternate between an outer and an inner radius. The newest star pops in bigger. Each star makes all police 6% faster, and at three and five stars an extra interceptor joins the chase.
+- **Police helicopter:** at three stars a helicopter flies in from behind. It is built from simple shapes in code (body, cockpit glass, white stripe, tail, skids, two spinning rotors and flashing lights). It follows the player about 32 m up, leaning into its speed like a real helicopter, and points a **searchlight** at the car: a real spot light that lights up the car and the road, plus a see-through light-cone mesh (also generated in code) so the beam is visible in the night air. A slowed-down engine sound becomes the rotor drone.
+- **Near miss:** passing very close beside a traffic car at speed without touching it gives **+2 seconds** of escape time and a "NEAR MISS!" message. The car's position is checked in the player's local space, to know whether it is beside or behind, and a touch during the pass cancels the bonus.
+
+### 6.19 A sunset sky for the Knockout
 
 The Chase keeps its midnight sky, but the Knockout, high above the city, is fought at **sunset**.
 
@@ -551,8 +576,8 @@ All game code is in `Assets/_Project/Scripts/`, grouped into folders by what it 
 | `Car/` | `SimpleCarController`, `ChaseCamera` | Car physics (throttle, steering, grip, downforce, nitro, acceleration curve, auto-recover), camera views |
 | `AI/` | `PoliceChaseAI`, `PoliceSpawner`, `TrafficCar`, `TrafficManager` | Police pathfinding, ramming and busting, interceptors and the warning, civilian traffic |
 | `Audio/` | `ProcAudio`, `AudioManager`, `CarAudio` | Generated sounds, listener and volume, each car's engine/siren/crash sounds |
-| `VFX/` | `Sparks`, `CarShine`, `CityAtmosphere` | Crash sparks, glossy car paint with realtime reflections, wet roads, neon signs and fog |
-| `Gameplay/` | `Pickup`, `PickupSpawner` | Power-ups and on-screen messages |
+| `VFX/` | `Sparks`, `CarShine`, `CityAtmosphere`, `CarEffects`, `CarFx`, `CameraShake` | Crash sparks, glossy car paint with realtime reflections, wet roads, neon signs and fog |
+| `Gameplay/` | `Pickup`, `PickupSpawner`, `WantedSystem`, `PoliceHelicopter` | Power-ups and messages, wanted level and near misses, the police helicopter |
 | `UI/` | `RaceHUD`, `MainMenu`, `NeonUI`, `GLMinimap` | HUD, menus/options/mode select, shared neon UI style, OpenGL minimap |
 | `Core/` | `GameState`, `GameSettings`, `GameModes`, `SceneBrightness` | Game flow (Menu → Playing ⇄ Paused → Busted), saved settings, list of game modes, brightness and post-processing |
 | `GameModes/Knockout/` | `KnockoutMode`, `KnockoutAI`, `KnockoutBumper` | Knockout arena, countdown, eliminations and result screen; rival AI; ramming pushes |
