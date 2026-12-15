@@ -9,10 +9,10 @@ using UnityEngine;
 public class KnockoutBumper : MonoBehaviour
 {
     [Tooltip("How hard a hit shoves the other car (x our approach speed).")]
-    [SerializeField] private float pushStrength = 0.75f;
+    [SerializeField] private float pushStrength = 0.35f;
     [Tooltip("A little lift so pushed cars hop instead of grinding.")]
-    [SerializeField] private float lift = 0.08f;
-    [SerializeField] private float stunSeconds = 0.7f;
+    [SerializeField] private float lift = 0.03f;
+    [SerializeField] private float stunSeconds = 0.4f;
 
     private Rigidbody rb;
     private float lastHit;
@@ -32,7 +32,7 @@ public class KnockoutBumper : MonoBehaviour
 
         // Only the car that drives INTO the other one pushes (both get this callback).
         float approach = Vector3.Dot(rb.linearVelocity, dir);
-        if (approach < 3f) return;
+        if (approach < 4f) return;
         lastHit = Time.time;
 
         Rigidbody otherRb = collision.rigidbody;

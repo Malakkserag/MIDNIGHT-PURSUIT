@@ -8,12 +8,12 @@ using UnityEngine;
 [RequireComponent(typeof(SimpleCarController))]
 public class KnockoutAI : MonoBehaviour
 {
-    [SerializeField] private float topSpeed = 24f;      // ~86 km/h: fast enough to hurt on a small arena
-    [SerializeField] private float accel = 18f;
+    [SerializeField] private float topSpeed = 18f;      // ~65 km/h: fast enough to hurt on a small arena
+    [SerializeField] private float accel = 12f;
     [Tooltip("How far ahead (s) the car looks to see if it's about to leave the platform.")]
-    [SerializeField] private float edgeLookAhead = 0.9f;
+    [SerializeField] private float edgeLookAhead = 1.3f;
     [Tooltip("Keep this far (m) inside the platform edge.")]
-    [SerializeField] private float edgeMargin = 5f;
+    [SerializeField] private float edgeMargin = 8f;
 
     public KnockoutMode Mode { get; set; }
 
