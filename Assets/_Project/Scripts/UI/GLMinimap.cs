@@ -206,6 +206,11 @@ public class GLMinimap : MonoBehaviour
         }
         GL.End();
 
+        // 5b) Race mode: the route. A yellow line joins the checkpoints in order (GL.LINES), each
+        //     checkpoint is a small square, the next one to drive through pulses bigger, and the race
+        //     rivals are small dots in their own colour (GL.QUADS).
+        DrawRaceRoute(centre, radius, pt, scale);
+
         // 6) Player arrow at the centre (always points up), with a dark outline.
         GL.Begin(GL.TRIANGLES);
         GL.Color(Color.black);
@@ -215,6 +220,54 @@ public class GLMinimap : MonoBehaviour
         GL.End();
 
         GL.PopMatrix();
+    }
+
+    private RaceRoute route;
+    private bool routeSearched;
+
+    private void DrawRaceRoute(Vector2 centre, float radius, Transform pt, float scale)
+    {
+        if (!routeSearched) { routeSearched = true; route = FindAnyObjectByType<RaceRoute>(); }
+        if (route == null || route.Checkpoints.Count == 0) return;
+        RaceManager race = RaceManager.Instance;
+        RaceCheckpoint next = race != null && race.PlayerCar != null ? route.NextCheckpoint(race.PlayerCar) : null;
+        Color yellow = new Color(1f, 0.82f, 0.1f);
+        float rim = radius * 0.95f;
+
+        GL.Begin(GL.LINES);
+        for (int i = 0; i + 1 < route.Checkpoints.Count; i++)
+        {
+            Vector2 a = Map(pt, route.Checkpoints[i].transform.position, scale), b = Map(pt, route.Checkpoints[i + 1].transform.position, scale);
+            if (a.magnitude > rim && b.magnitude > rim) continue;
+            a = Vector2.ClampMagnitude(a, rim); b = Vector2.ClampMagnitude(b, rim);
+            GL.Color(new Color(yellow.r, yellow.g, yellow.b, 0.85f));
+            GL.Vertex3(centre.x + a.x, centre.y + a.y, 0);
+            GL.Vertex3(centre.x + b.x, centre.y + b.y, 0);
+        }
+        GL.End();
+
+        GL.Begin(GL.QUADS);
+        float pulse = 1f + 0.5f * Mathf.Abs(Mathf.Sin(Time.time * 5f));
+        foreach (RaceCheckpoint c in route.Checkpoints)
+        {
+            Vector2 o = Map(pt, c.transform.position, scale);
+            bool isNext = c == next;
+            if (o.magnitude > rim) { if (!isNext) continue; o = o.normalized * rim; } // the next one sticks to the rim
+            Color col = c.IsFinishLine ? Color.white : yellow;
+            float size = isNext ? 6f * pulse : 3.5f;
+            Quad(centre + o, size + 1.5f, Color.black);
+            Quad(centre + o, size, col);
+        }
+        if (race != null)
+            foreach (SimpleCarController car in race.Racers)
+            {
+                if (car == null || car == race.PlayerCar) continue;
+                Vector2 o = Map(pt, car.transform.position, scale);
+                if (o.magnitude > rim) continue;
+                Quad(centre + o, 4.5f, Color.black);
+                Quad(centre + o, 3f, new Color(1f, 0.3f, 0.8f)); // rivals in neon pink
+            }
+        GL.End();
     }
 
     /// <summary>World point → minimap pixels, relative to the centre (player-local, forward = up).</summary>

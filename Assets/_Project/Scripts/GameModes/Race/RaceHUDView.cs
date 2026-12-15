@@ -55,6 +55,7 @@ public class RaceHUDView : MonoBehaviour
         small.fontSize = Mathf.RoundToInt(30 * s);
 
         float x = 28 * s, y = 14 * s;
+        NeonUI.Card(new Rect(x - 10 * s, y, 200 * s, (race.Route != null && race.Route.Laps > 1 ? 138 : 104) * s), NeonUI.Yellow, 1f, NeonUI.Pink);
         string number = position.ToString();
         Vector2 numberSize = big.CalcSize(new GUIContent(number));
         Outlined(new Rect(x, y, numberSize.x + 10, 90 * s), number, big, positionColour, 3f * s);
@@ -100,20 +101,17 @@ public class RaceHUDView : MonoBehaviour
         return $"{minutes}:{seconds % 60f:00.00}";
     }
 
-    // ---------- Speed (bottom-right) ----------
+    // ---------- Speed (bottom-right), same neon speedometer as the chase ----------
     private void DrawSpeed(float s)
     {
         float kmh = Mathf.Abs(race.PlayerCar.ForwardSpeed) * 3.6f;
-        big.fontSize = Mathf.RoundToInt(56 * s);
-        medium.fontSize = Mathf.RoundToInt(22 * s);
-        TextAnchor keepBig = big.alignment, keepMed = medium.alignment;
-        big.alignment = TextAnchor.LowerRight;
-        medium.alignment = TextAnchor.LowerRight;
-        Rect value = new Rect(Screen.width - 330 * s, Screen.height - 100 * s, 230 * s, 70 * s);
-        Outlined(value, $"{kmh:0}", big, Color.white, 3f * s);
-        Outlined(new Rect(value.xMax + 6 * s, value.y, 80 * s, 64 * s), "km/h", medium, Color.white, 2f * s);
-        big.alignment = keepBig;
-        medium.alignment = keepMed;
+        float us = NeonUI.Scale;
+        Rect sp = new Rect(Screen.width - 330 * us, Screen.height - 110 * us, 300 * us, 80 * us);
+        NeonUI.Outlined(new Rect(sp.x, sp.y, sp.width - 80 * us, sp.height), $"{kmh:0}", NeonUI.Head(72, TextAnchor.LowerRight), Color.white, 3f);
+        NeonUI.Outlined(new Rect(sp.xMax - 74 * us, sp.y, 74 * us, sp.height - 8 * us), "KM/H", NeonUI.Head(22, TextAnchor.LowerLeft), NeonUI.Cyan, 1.5f);
+        float speed01 = Mathf.Clamp01(kmh / 260f);
+        NeonUI.Fill(new Rect(sp.x + 60 * us, sp.yMax + 4 * us, sp.width - 60 * us, 5 * us), new Color(1f, 1f, 1f, 0.15f));
+        NeonUI.Fill(new Rect(sp.x + 60 * us, sp.yMax + 4 * us, (sp.width - 60 * us) * speed01, 5 * us), Color.Lerp(NeonUI.Cyan, NeonUI.Pink, speed01));
     }
 
     // ---------- Drawing helpers ----------

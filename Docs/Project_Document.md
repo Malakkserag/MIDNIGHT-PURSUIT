@@ -537,6 +537,12 @@ The **Race** mode was built by Chantal on her own branch (`feature/chantal-race`
 - Our shared look was added to the race with a few lines in `RaceManager`: our Blender cars, the neon city with wet roads and signs, brightness and post-processing, glossy reflections, the driving effects and speed lines. Her race logic (checkpoints, countdown, rivals, leaderboard) was not changed.
 - Several of our scripts find "the player" as the car that is not police, traffic or a Knockout rival. Her **rival cars** would have matched that too (all getting the player's Spider), so race rivals are now excluded as well.
 
+**Matching the race to the game's style.** Before merging into the main branch, the race's interface was brought into the same neon style as the rest of the game:
+
+- **Minimap:** the race now uses the game's neon OpenGL minimap (section 3.2) instead of its own, with the **race route** added on top: a yellow line joins the checkpoints in order, each checkpoint is a small square (the finish line is white), the next checkpoint to drive through pulses bigger and sticks to the rim when it is out of range, and the rival cars show as pink dots.
+- **Results screen:** rebuilt like the Knockout results, with a full-screen gradient, a big FINISH! that shrinks into place, then a podium for the top three (gold, silver and bronze cards of different heights), bars for the other places, the player's entry glowing cyan, each car's finish time (or RACING... for cars still driving), a pulsing gold NEW RECORD!, and RACE AGAIN / MAIN MENU buttons, all sliding in one after another. Chantal's logic (finishing order, times and the saved best time) is unchanged; only the drawing was replaced.
+- **Race HUD:** the same neon speedometer as the Chase, and the race position in a dark card with a yellow edge.
+
 ### 6.19 A sunset sky for the Knockout
 
 The Chase keeps its midnight sky, but the Knockout, high above the city, is fought at **sunset**.

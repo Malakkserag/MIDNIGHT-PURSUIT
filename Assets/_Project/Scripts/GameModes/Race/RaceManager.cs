@@ -122,7 +122,8 @@ public class RaceManager : MonoBehaviour
         if (GetComponent<CarEffects>() == null) gameObject.AddComponent<CarEffects>();
         if (GetComponent<CameraShake>() == null) gameObject.AddComponent<CameraShake>();
         if (GetComponent<SpeedLines>() == null) gameObject.AddComponent<SpeedLines>();
-        if (GetComponent<RaceMinimap>() == null) gameObject.AddComponent<RaceMinimap>(); // zoomed to the race area
+        // The game's neon OpenGL minimap, which also draws the race route (replaces RaceMinimap).
+        if (GetComponent<GLMinimap>() == null) gameObject.AddComponent<GLMinimap>();
         if (GetComponent<RaceHUDView>() == null) gameObject.AddComponent<RaceHUDView>();         // position, time, speed
         if (GetComponent<RaceResults>() == null) gameObject.AddComponent<RaceResults>();         // finish screen
         if (GetComponent<RaceDebugOverlay>() == null) gameObject.AddComponent<RaceDebugOverlay>(); // F1 testing list
