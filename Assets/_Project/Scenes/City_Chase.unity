@@ -60849,11 +60849,11 @@ MonoBehaviour:
   target: {fileID: 1933446664}
   maxSpeed: 26
   startDelay: 3
-  directChaseDistance: 15
+  directChaseDistance: 28
   cornerReachDistance: 6
-  steerRate: 3
+  steerRate: 5
   catchUpBoost: 1.35
-  respawnAfter: 8
+  respawnAfter: 4
   touchGap: 0.25
   bustContactTime: 0.5
   contactDrainRate: 0.35

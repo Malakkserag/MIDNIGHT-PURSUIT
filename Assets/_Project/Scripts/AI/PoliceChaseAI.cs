@@ -22,21 +22,21 @@ public class PoliceChaseAI : MonoBehaviour
 
     [Header("Pathfinding (needs a baked NavMesh)")]
     [Tooltip("Closer than this, drive straight at the player instead of following the path.")]
-    [SerializeField] private float directChaseDistance = 15f;
+    [SerializeField] private float directChaseDistance = 28f;
     [SerializeField] private float cornerReachDistance = 6f;
     [Tooltip("How fast the police turns its steering wheel (full lock per second).")]
-    [SerializeField] private float steerRate = 3f;
+    [SerializeField] private float steerRate = 5f;
     private float smoothSteer;
     private bool turningAround;
     private float turnAroundTimer;
     [Tooltip("Top-speed multiplier when far behind the player (rubber-banding).")]
     [SerializeField] private float catchUpBoost = 1.35f;
     [Tooltip("Seconds without getting closer before the police respawns on the road behind the player.")]
-    [SerializeField] private float respawnAfter = 8f;
+    [SerializeField] private float respawnAfter = 4f;
     [Tooltip("Closer than this (m) the police is still in the chase and never respawns.")]
     [SerializeField] private float keepChasingDistance = 40f;
     [Tooltip("Only respawn when further than this (m) from the player.")]
-    [SerializeField] private float respawnMinDistance = 90f;
+    [SerializeField] private float respawnMinDistance = 70f;
 
     [Header("Catching")]
     [Tooltip("Max gap (m) between the two car bodies that counts as touching. Works on any side.")]
@@ -246,7 +246,7 @@ public class PoliceChaseAI : MonoBehaviour
             float cornerDist = FlatDistance(transform.position, aimPoint);
             float sharpness = Mathf.InverseLerp(15f, 90f, Mathf.Abs(angle));
             float nearness = Mathf.InverseLerp(40f, 8f, cornerDist);
-            float safeSpeed = Mathf.Lerp(maxSpeed * boost, 9f, sharpness * Mathf.Max(nearness, sharpness > 0.8f ? 1f : 0f));
+            float safeSpeed = Mathf.Lerp(maxSpeed * boost, 14f, sharpness * Mathf.Max(nearness, sharpness > 0.8f ? 1f : 0f));
             float speed = car.ForwardSpeed;
             safeSpeed = Mathf.Min(safeSpeed, Mathf.Lerp(maxSpeed * boost, 6f, wallBrake));
             float throttle = speed < safeSpeed ? 1f : (speed > safeSpeed + 4f ? -0.6f : 0.2f);
@@ -341,7 +341,7 @@ public class PoliceChaseAI : MonoBehaviour
 
     private bool TryRespawnBehindTarget()
     {
-        foreach (float back in new[] { 60f, 45f, 80f, 30f })
+        foreach (float back in new[] { 40f, 30f, 55f, 70f })
         {
             Vector3 guess = target.position - target.forward * back;
             if (!NavMesh.SamplePosition(guess, out NavMeshHit hit, 15f, NavMesh.AllAreas)) continue;

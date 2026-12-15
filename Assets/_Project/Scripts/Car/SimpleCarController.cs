@@ -93,8 +93,8 @@ public class SimpleCarController : MonoBehaviour
     [SerializeField] private float playerAcceleration = 32f;
 
     [Header("Player acceleration curve")]
-    [Tooltip("Push from standstill in m/s² (14 ≈ 0-100 km/h in ~3 s, 0-180 in ~8 s).")]
-    [SerializeField] private float launchAcceleration = 14f;
+    [Tooltip("Push from standstill in m/s² (20 ≈ 0-100 km/h in ~2 s, 0-180 in ~6 s).")]
+    [SerializeField] private float launchAcceleration = 20f;
     [Tooltip("Fraction of the launch push left near top speed (lower = slower final climb).")]
     [SerializeField] private float topEndAcceleration = 0.15f;
     [Tooltip("Nitro push multiplier (it still climbs gradually to nitro top speed).")]
