@@ -186,6 +186,23 @@ Two **interceptors** (top speed ~288 km/h) start in formation beside the origina
 ![Three police busting the player](Screenshots/47_three_police_busting.webp)
 ![Busted after 202 seconds](Screenshots/46_busted_202s.webp)
 
+### 6.7 Chase improvements (after testing)
+
+Testing a full 3-minute run showed the police would close in and then **give up**. Fixes:
+
+- **Police no longer gives up.** The "lost police" respawn counted *not getting any closer* as being lost, so a police car tailing the player at 15 m was teleported 30–80 m back after 8 s. Staying within 40 m now counts as chasing, and respawning only happens when a car is more than 70 m away for 4 s (it then reappears 30–70 m behind the player, out of sight).
+- **Police faster than the player, even with nitro.** Every police car now tops out at **306 km/h** (interceptors **324 km/h**), with stronger acceleration.
+- **Police keeps up through turns.** It steers faster, brakes less in sharp corners, and drives straight at the player from 28 m instead of 15 m.
+- **Gradual acceleration for the player.** The car used to reach top speed almost instantly. The push now fades as speed rises, like a real engine: about **0–100 km/h in 2 s** and **0–180 km/h in 6 s**, and nitro climbs gradually to ~260 km/h.
+
+### 6.8 Mode select screen
+
+Pressing **PLAY** now opens a **CHOOSE A MODE** screen with one card per game mode: **Chase**, **Race** and **You Are the Police**. Each card has the mode's colour, title and a short description, and lights up on hover. Modes that aren't finished yet show **COMING SOON**.
+
+Each new mode lives in its own scene (`Mode_Race`, `Mode_Police`). The list of modes is in `Core/GameModes.cs`, and a card becomes playable automatically as soon as its scene is added to Build Settings, so the menu code doesn't need to change.
+
+![Mode select screen](Screenshots/51_mode_select_screen.webp)
+
 ---
 
 ## 7. Code structure
@@ -200,7 +217,7 @@ All game code is in `Assets/_Project/Scripts/`:
 | `VFX/` | `Sparks` | Crash sparks |
 | `Gameplay/` | `Pickup`, `PickupSpawner` | Power-ups and on-screen messages |
 | `UI/` | `RaceHUD`, `MainMenu`, `GLRadar`, `Minimap` | HUD, menus/options, OpenGL radar, minimap |
-| `Core/` | `GameState`, `GameSettings` | Game flow (Menu → Playing ⇄ Paused → Busted), saved settings |
+| `Core/` | `GameState`, `GameSettings`, `GameModes` | Game flow (Menu → Playing ⇄ Paused → Busted), saved settings, list of game modes |
 | `Editor/` | `CarModelSwapper`, `CityChaseSetup`, `PoliceNavMeshBaker`, `TestTrackBuilder` | Editor tools for building the scenes |
 
 `RaceHUD` adds all runtime systems automatically (minimap, radar, audio, pickups, traffic, police spawner, menus), so the scene needs no extra setup.
