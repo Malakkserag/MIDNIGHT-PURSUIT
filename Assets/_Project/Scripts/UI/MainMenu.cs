@@ -35,6 +35,7 @@ public class MainMenu : MonoBehaviour
 
     private void Update()
     {
+        if (!introDone && GameState.Current == GameState.State.Menu) UpdateIntro();
         if (!EscapePressed()) return;
         if (GameState.Current == GameState.State.Playing) GameState.Pause();
         else if (GameState.Current == GameState.State.Paused)
@@ -84,16 +85,49 @@ public class MainMenu : MonoBehaviour
     private float introStart = -1f, introEndAt = -1f;
     private const float IntroLength = 9f;
 
+    /// <summary>
+    /// BUG FIX (intro vanished about a second after pressing Play in Unity): it used to skip on any
+    /// key/mouse event the Game view received, and the editor sends the Game view an event of its own
+    /// when it takes focus on Play; the clock also started during the heavy first frames (scene load,
+    /// shader compiling), before anything was visible. Now the clock only starts once frames are smooth,
+    /// and only a REAL key or click from the keyboard/mouse (Input System) can skip, and not in the first
+    /// 1.5 seconds.
+    /// </summary>
+    private void UpdateIntro()
+    {
+        if (introStart < 0f)
+        {
+            if (Time.unscaledDeltaTime < 0.1f && ++smoothFrames >= 5) introStart = Time.unscaledTime;
+            return;
+        }
+        if (introEndAt >= 0f || Time.unscaledTime - introStart < 1.5f) return;
+        if (AnyRealInput()) introEndAt = Time.unscaledTime;
+    }
+
+    private int smoothFrames;
+
+    private static bool AnyRealInput()
+    {
+#if ENABLE_INPUT_SYSTEM
+        bool key = Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame;
+        bool click = Mouse.current != null && (Mouse.current.leftButton.wasPressedThisFrame || Mouse.current.rightButton.wasPressedThisFrame);
+        return key || click;
+#else
+        return Input.anyKeyDown;
+#endif
+    }
+
     private void DrawIntro()
     {
         float s = NeonUI.Scale, W = Screen.width, H = Screen.height;
-        if (introStart < 0f) introStart = Time.unscaledTime;
+        // Until the clock has started (see UpdateIntro), just show black.
+        if (introStart < 0f)
+        {
+            NeonUI.Fill(new Rect(0, 0, W, H), new Color(0.01f, 0f, 0.03f, 1f));
+            return;
+        }
         float t = Time.unscaledTime - introStart;
-
-        // Skip on any key or click, or end by itself; then fade out over 0.5 s.
-        Event e = Event.current;
-        if (introEndAt < 0f && (t > IntroLength || (t > 0.4f && (e.type == EventType.KeyDown || e.type == EventType.MouseDown))))
-            introEndAt = Time.unscaledTime;
+        if (introEndAt < 0f && t > IntroLength) introEndAt = Time.unscaledTime; // ends by itself
         float fadeOut = introEndAt < 0f ? 0f : Mathf.Clamp01((Time.unscaledTime - introEndAt) / 0.5f);
         if (fadeOut >= 1f)
         {
