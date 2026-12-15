@@ -19,6 +19,15 @@ public class AudioManager : MonoBehaviour
         ui.ignoreListenerPause = true; // menu clicks still work while paused
         // A pause left over from the last run (e.g. stopped while paused) would mute everything.
         AudioListener.pause = false;
+        // One-time fix: "Mute all sound" had been switched on by accident through an invisible click
+        // area in Options, and the setting is saved, so the whole game stayed silent. Unmute once.
+        const string fixKey = "MidnightPursuit.MuteFix1";
+        if (PlayerPrefs.GetInt(fixKey, 0) == 0)
+        {
+            GameSettings.Muted = false;
+            PlayerPrefs.SetInt(fixKey, 1);
+            PlayerPrefs.Save();
+        }
         EnsureListener();
         Debug.Log($"[Audio] Listener on '{(listener != null ? listener.gameObject.name : "NONE")}', " +
                   $"volume {GameSettings.ListenerVolume:0.00} (master {GameSettings.Master:0.00}, muted {GameSettings.Muted})");

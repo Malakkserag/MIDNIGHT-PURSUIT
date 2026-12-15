@@ -242,17 +242,14 @@ public class MainMenu : MonoBehaviour
             GameSettings.Effects = VolumeRow(ref y, x, w, row, "Crashes & pickups", GameSettings.Effects, a);
             GameSettings.Siren = VolumeRow(ref y, x, w, row, "Police siren", GameSettings.Siren, a);
 
-            Rect boxR = new Rect(x, y + row * 0.25f, row * 0.5f, row * 0.5f);
-            NeonUI.Fill(boxR, new Color(1f, 1f, 1f, 0.15f * a));
-            if (GameSettings.Muted) NeonUI.Fill(new Rect(boxR.x + 4 * s, boxR.y + 4 * s, boxR.width - 8 * s, boxR.height - 8 * s), NeonUI.WithA(NeonUI.Cyan, a));
+            // Sound ON/OFF as a clear, visible button (it used to be a small box with a large invisible
+            // click area, which made it easy to mute the whole game by accident).
             GUIStyle t = NeonUI.Text(20, TextAnchor.MiddleLeft);
             t.normal.textColor = NeonUI.WithA(Color.white, a);
-            GUI.Label(new Rect(boxR.xMax + 12 * s, y, w, row), "Mute all sound", t);
-            if (GUI.Button(new Rect(x, y, w * 0.5f, row), GUIContent.none, GUIStyle.none))
-            {
-                GameSettings.Muted = !GameSettings.Muted;
-                AudioManager.PlayUI(ProcAudio.Click, 0.8f);
-            }
+            GUI.Label(new Rect(x, y, w * 0.4f, row), "All sound", t);
+            bool muted = GameSettings.Muted;
+            Rect toggle = new Rect(x + w * 0.42f, y + row * 0.12f, 170 * s, row * 0.76f);
+            if (NeonUI.Button(toggle, muted ? "OFF (MUTED)" : "ON", !muted, a, 20f)) GameSettings.Muted = !muted;
         }
         else if (optionsTab == 1)
         {
