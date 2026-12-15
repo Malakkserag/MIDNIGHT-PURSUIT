@@ -12,9 +12,9 @@ using UnityEngine.AI;
 public class PoliceSpawner : MonoBehaviour
 {
     [SerializeField] private int extraPolice = 2;
-    [Tooltip("Interceptor top speed in m/s (80 = 288 km/h).")]
-    [SerializeField] private float interceptorSpeed = 80f;
-    [SerializeField] private float interceptorAcceleration = 40f;
+    [Tooltip("Interceptor top speed in m/s (90 = 324 km/h).")]
+    [SerializeField] private float interceptorSpeed = 90f;
+    [SerializeField] private float interceptorAcceleration = 48f;
     [Tooltip("Sideways gap between police cars in the starting formation (m).")]
     [SerializeField] private float formationSpacing = 4.5f;
 

@@ -16,6 +16,9 @@ public class PoliceChaseAI : MonoBehaviour
     [SerializeField] private Transform target;
     [SerializeField] private float maxSpeed = 26f;
     [SerializeField] private float startDelay = 3f;
+    [Tooltip("Minimum top speed of every police car in m/s (85 = 306 km/h, faster than the player's nitro).")]
+    [SerializeField] private float policeTopSpeed = 85f;
+    [SerializeField] private float policeAcceleration = 45f;
 
     [Header("Pathfinding (needs a baked NavMesh)")]
     [Tooltip("Closer than this, drive straight at the player instead of following the path.")]
@@ -89,9 +92,11 @@ public class PoliceChaseAI : MonoBehaviour
     {
         car = GetComponent<SimpleCarController>();
         car.PlayerControlled = false;
-        // Player now tops out at 180 km/h: police needs ~150 km/h (+ catch-up boost) to stay a threat.
-        maxSpeed = Mathf.Max(maxSpeed, 42f);
+        // Every police car is faster than the player, even with nitro (player: 180 km/h, ~260 with nitro).
+        maxSpeed = Mathf.Max(maxSpeed, policeTopSpeed);
+        catchUpBoost = Mathf.Min(catchUpBoost, 1.1f); // already faster than the player
         car.SetMaxSpeed(maxSpeed);
+        car.SetAcceleration(policeAcceleration);
         IsBusted = false;
     }
 
