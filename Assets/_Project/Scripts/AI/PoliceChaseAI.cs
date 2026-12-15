@@ -30,6 +30,10 @@ public class PoliceChaseAI : MonoBehaviour
     [SerializeField] private float catchUpBoost = 1.35f;
     [Tooltip("Seconds without getting closer before the police respawns on the road behind the player.")]
     [SerializeField] private float respawnAfter = 8f;
+    [Tooltip("Closer than this (m) the police is still in the chase and never respawns.")]
+    [SerializeField] private float keepChasingDistance = 40f;
+    [Tooltip("Only respawn when further than this (m) from the player.")]
+    [SerializeField] private float respawnMinDistance = 90f;
 
     [Header("Catching")]
     [Tooltip("Max gap (m) between the two car bodies that counts as touching. Works on any side.")]
@@ -160,7 +164,10 @@ public class PoliceChaseAI : MonoBehaviour
         // Respawn on the road behind the player, out of the player's sight.
         // Progress = getting closer, or actually touching the player. Merely being near
         // (e.g. stuck behind a wall next to them) is NOT progress.
-        if (distance < bestDistance - 5f || BustProgress > 0f)
+        // BUG FIX (police comes close, then "gives up" and vanishes): tailing the player at close range
+        // never beat the old best distance, so after a few seconds the police was teleported 30-80 m
+        // BACK. Staying close now counts as progress, and respawning only happens when actually far away.
+        if (distance < keepChasingDistance || distance < bestDistance - 5f || BustProgress > 0f)
         {
             bestDistance = distance;
             noProgressTimer = 0f;
@@ -169,7 +176,7 @@ public class PoliceChaseAI : MonoBehaviour
         {
             noProgressTimer += Time.fixedDeltaTime;
         }
-        if (noProgressTimer > respawnAfter && TryRespawnBehindTarget())
+        if (noProgressTimer > respawnAfter && distance > respawnMinDistance && TryRespawnBehindTarget())
         {
             noProgressTimer = 0f;
             bestDistance = float.MaxValue;
