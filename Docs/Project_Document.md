@@ -330,6 +330,35 @@ In the result below, the blue car's body now shows bright highlights and darker 
 
 Source: `Assets/_Project/Scripts/Core/SceneBrightness.cs`, `Assets/_Project/Scripts/VFX/CarShine.cs`
 
+### 6.13 The Knockout arena, modelled in Blender
+
+The Knockout first used a plain grey box as its platform (section 6.9). We replaced it with our own 3D model, made in **Blender**, designed as a **floating ship** high above the city.
+
+**Building it with code.** Instead of modelling every piece by hand, we wrote a **Python script** that uses Blender's `bpy` API to build the arena from basic shapes (boxes, cylinders, a cone and flat rings), join them into one object and export it. This has two advantages: the model can be rebuilt in seconds after any change, and every size comes from exact numbers. That matters here because the deck has to match the game's physics floor exactly. The script also saves a `.blend` file, so the arena can still be opened and edited by hand in Blender.
+
+**What the arena is made of:**
+
+- **The deck:** a 44 × 44 m slab with bevelled edges. Its top surface is at the model's origin, which is how the game knows where the floor is.
+- **Hazard stripes:** yellow and black tiles around the edge, the universal sign for "danger, edge here".
+- **Neon trim:** cyan along the top edge and pink along the bottom edge, so the platform's outline is visible in the dark.
+- **Panel lines:** a grid of thin dark grooves every 5.5 m, so the deck reads as metal plates joined together instead of one flat surface.
+- **Guide lights:** small cyan lights every 4 m just inside the stripes, like runway lights, showing the player where the edge is.
+- **The centre emblem:** two neon rings and a cross.
+- **The hull:** an upside-down pyramid under the deck, with metal beams along its four edges and a metal frame under the deck's rim.
+- **Engines:** a large engine at the bottom of the hull, and an engine pod under each corner tower, all with glowing orange nozzles.
+- **Corner towers:** four light pylons standing *outside* the deck, so they never block a car, each joined to the deck corner by two symmetric arms.
+
+**The first version had mistakes**, which we found by looking at the model from different angles. Some hull beams were tilted too far and came up **through the deck**, showing as a diagonal bar and grey squares on the floor. The corner engines sat **inside the hull** where nobody could see them, and each tower had only one arm. We fixed the beams by building each one *from one point to another* (from under the deck edge down to the engine), so they always follow the hull. We moved the engines under the towers, gave each tower two arms, and added the panel lines and guide lights. After each change, the script also **renders test images** from above, below and at a corner, so mistakes can be caught before the model goes into the game.
+
+![First version of the arena](Screenshots/59_blender_arena_top.webp)
+![First version: the hull from below](Screenshots/60_blender_arena_hull.webp)
+![Final arena](Screenshots/61_blender_arena_final.png)
+![Final arena: the hull, towers and engine pods](Screenshots/62_blender_arena_final_side.png)
+
+**From Blender to Unity.** Blender and Unity use different axes (in Blender **Z** points up, in Unity **Y** points up) and can use different units. The script exports an **FBX** file with settings that convert both, so one Blender unit becomes one metre in Unity and the model arrives the right way up, with no rotation or scaling needed. Colours made in Blender, and especially glowing (emissive) materials, don't carry over to Unity's render pipeline reliably. So the game gives each part its real look **by the material's name**: for example, every material called `NeonCyan` becomes glowing cyan, `Metal` becomes shiny metal and `Deck` becomes glossy dark grey. The model is only what the player sees: the physics floor is still the invisible 44 m box, so the decorations can never change how the cars drive.
+
+Files: `Blender/build_knockout_arena.py` (the script), `Blender/KnockoutArena.blend` (editable model), `Assets/_Project/Resources/Knockout/KnockoutArena.fbx` (used by the game)
+
 ---
 
 ## 7. Code structure
@@ -359,4 +388,4 @@ All game code is in `Assets/_Project/Scripts/`, grouped into folders by what it 
 - Demo City by Versatile Studio (city map)
 - Low Poly Street Pack
 
-All code, sounds and effects were written for this project.
+All code, sounds and effects were written for this project. The Knockout arena was modelled by us in Blender.
