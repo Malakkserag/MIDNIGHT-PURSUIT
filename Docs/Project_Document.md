@@ -290,6 +290,38 @@ The AI cars are slower than the player (about 65 km/h against 94 km/h), which gi
 
 Source: `Assets/_Project/Scripts/GameModes/Knockout/` (`KnockoutMode`, `KnockoutAI`, `KnockoutBumper`)
 
+### 6.10 Fixing the sound
+
+At one point the game had **no sound at all**, and Unity's Console kept repeating *"There are no audio listeners in the scene"*. In Unity, sounds are only heard through an **Audio Listener**, which works like the player's ears and is normally attached to the camera. Our scene had no listener of its own: the `AudioManager` script added one a moment after the game started, and only if it could find the main camera. When that failed, there were no "ears", so nothing could be heard.
+
+Our first fix made the script add the listener earlier and try other cameras, but the problem stayed. So we used a more reliable fix: the listener is now **saved permanently on the main camera inside the scene**, so it exists before any script runs. The script still checks every frame and switches the listener back on if anything disables it, and it prints one line in the Console at start-up (which object has the listener, the volume and whether sound is muted). That line makes any future sound problem easy to diagnose. It also clears a "paused" audio state that could be left over if the game was stopped while paused.
+
+### 6.11 Brightness and picture quality
+
+Players found the night city **too dark** to drive in comfortably, so we added a **Brightness** slider in a new **DISPLAY** tab in Options.
+
+Our first attempt changed the scene's **ambient light** (the soft light that reaches every surface, even in shadow), but it had **no visible effect**. The reason is that URP uses ambient lighting that was **baked** (pre-calculated and stored) when the scene was built, so changing the colours while the game runs doesn't reach the screen.
+
+The working version uses **post-processing**, which means effects applied to the finished image after the 3D scene is drawn, the same way a camera's settings change a photo. We create a global **Volume** in code that holds these effects:
+
+- **Post Exposure (brightness):** like a camera's exposure, it brightens or darkens every pixel. The slider goes from 1 stop darker to 2.5 stops brighter, and the default is about 1.7× brighter than the original night.
+- **Bloom:** very bright pixels (headlights, street lights, sirens, neon, shiny reflections) spread a soft glow around them, which is what makes lights look bright at night.
+- **Tone mapping (Neutral):** squeezes very bright values back into the range a screen can show, so strong lights don't turn into flat white patches.
+- **Contrast and saturation:** slightly raised so the picture looks rich instead of washed out.
+- **Vignette:** slightly darker screen corners that draw the eye to the centre, where the car is.
+
+The setting is saved with `PlayerPrefs` like the other options. Because post-processing only works when the camera allows it, the script also switches it on for the main camera.
+
+### 6.12 Making the cars look 3D
+
+The cars looked **flat, almost like a 2D game**. The car models use one **matte** material (smoothness 0.3, not metallic), so light spreads evenly over the body without any highlights, and the eye can't read the car's curves.
+
+Real car paint is glossy and reflects its surroundings, so we gave every car (player, police, traffic and Knockout cars) a copy of its material with **high smoothness (0.82)** and **some metallic (0.45)**. Glossy surfaces show sharp **specular highlights**, the bright spots where a light reflects towards the camera. These highlights move over the body as the car turns, which shows its shape. Tyres and lights are skipped so they don't turn into shiny metal, and the original material files are left unchanged.
+
+Glossy paint also needs something to reflect, or it just reflects the dark sky. We added a **realtime reflection probe**: a hidden camera that captures the surroundings into a **cube map** (six images: up, down, left, right, front and back). The probe follows the main camera, so the cars reflect the real street lights and buildings around them. To keep it fast, it uses a low resolution (128 pixels per face) and updates only one face per frame.
+
+Source: `Assets/_Project/Scripts/Core/SceneBrightness.cs`, `Assets/_Project/Scripts/VFX/CarShine.cs`
+
 ---
 
 ## 7. Code structure
@@ -301,10 +333,10 @@ All game code is in `Assets/_Project/Scripts/`, grouped into folders by what it 
 | `Car/` | `SimpleCarController`, `ChaseCamera` | Car physics (throttle, steering, grip, downforce, nitro, acceleration curve, auto-recover), camera views |
 | `AI/` | `PoliceChaseAI`, `PoliceSpawner`, `TrafficCar`, `TrafficManager` | Police pathfinding, ramming and busting, interceptors and the warning, civilian traffic |
 | `Audio/` | `ProcAudio`, `AudioManager`, `CarAudio` | Generated sounds, listener and volume, each car's engine/siren/crash sounds |
-| `VFX/` | `Sparks` | Crash sparks |
+| `VFX/` | `Sparks`, `CarShine` | Crash sparks, glossy car paint with realtime reflections |
 | `Gameplay/` | `Pickup`, `PickupSpawner` | Power-ups and on-screen messages |
 | `UI/` | `RaceHUD`, `MainMenu`, `GLRadar`, `Minimap` | HUD, menus/options/mode select, OpenGL radar, minimap |
-| `Core/` | `GameState`, `GameSettings`, `GameModes` | Game flow (Menu → Playing ⇄ Paused → Busted), saved settings, list of game modes |
+| `Core/` | `GameState`, `GameSettings`, `GameModes`, `SceneBrightness` | Game flow (Menu → Playing ⇄ Paused → Busted), saved settings, list of game modes, brightness and post-processing |
 | `GameModes/Knockout/` | `KnockoutMode`, `KnockoutAI`, `KnockoutBumper` | Knockout arena, countdown, eliminations and result screen; rival AI; ramming pushes |
 | `Editor/` | `CarModelSwapper`, `CityChaseSetup`, `PoliceNavMeshBaker`, `TestTrackBuilder` | Editor tools for building the scenes |
 
