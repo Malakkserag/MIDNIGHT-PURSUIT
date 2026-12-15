@@ -60,14 +60,18 @@ def link(name, bm, material):
     return o
 
 
-def section(y, hw, zb, zt, n=4.0, flat_bottom=True):
-    """Rounded-rectangle cross-section at length position y."""
+def section(y, hw, zb, zt, n=4.0, flat_bottom=True, taper=0.0):
+    """Rounded-rectangle cross-section at length position y.
+    taper > 0 narrows the upper half ("tumblehome", like a real car's shoulders curving in), and a
+    small bulge at mid-height gives the body a shoulder line that catches the light."""
     zc, hh = (zb + zt) / 2, (zt - zb) / 2
     pts = []
     for i in range(RING):
         t = 2 * math.pi * i / RING
         c, s = math.cos(t), math.sin(t)
         x = hw * math.copysign(abs(c) ** (2 / n), c)
+        if taper:
+            x *= 1.0 - taper * max(0.0, s) ** 1.5 + 0.03 * math.cos(s * math.pi / 2) ** 8
         z = zc + hh * math.copysign(abs(s) ** (2 / n), s)
         if flat_bottom and s < 0:
             z = max(z, zb + 0.02)
@@ -75,10 +79,10 @@ def section(y, hw, zb, zt, n=4.0, flat_bottom=True):
     return pts
 
 
-def loft(name, stations, material, n=4.0, subdiv=1):
+def loft(name, stations, material, n=4.0, subdiv=1, taper=0.0):
     """Skin through a list of (y, half_width, z_bottom, z_top) stations, with closed ends."""
     bm = bmesh.new()
-    rings = [[bm.verts.new(p) for p in section(y, hw, zb, zt, n)] for (y, hw, zb, zt) in stations]
+    rings = [[bm.verts.new(p) for p in section(y, hw, zb, zt, n, taper=taper)] for (y, hw, zb, zt) in stations]
     for a, b in zip(rings, rings[1:]):
         for i in range(RING):
             j = (i + 1) % RING
@@ -146,6 +150,31 @@ def wheel(name, x, y, r, w):
     return wobj
 
 
+def width_at(stations, y):
+    """Body half-width at length position y (interpolated between stations), at the shoulder."""
+    for (y0, w0, _, _), (y1, w1, _, _) in zip(stations, stations[1:]):
+        if y0 <= y <= y1:
+            t = (y - y0) / (y1 - y0) if y1 != y0 else 0
+            return (w0 + (w1 - w0) * t) * 1.02
+    return stations[0][1]
+
+
+def arch_flare(name, x, y, r):
+    """A raised lip around the top half of a wheel opening (a half torus standing on its side)."""
+    bpy.ops.mesh.primitive_torus_add(major_radius=r + 0.07, minor_radius=0.05, major_segments=28, minor_segments=8,
+                                     location=(x, y, r), rotation=(0, math.pi / 2, 0))
+    o = bpy.context.active_object
+    o.name = name
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < r + 0.02], context="VERTS")
+    bm.to_mesh(o.data)
+    bm.free()
+    o.data.materials.append(mat("Paint"))
+    return o
+
+
 # ------------------------------------------------------------------ car builder
 
 def build_car(spec):
@@ -154,7 +183,22 @@ def build_car(spec):
     L = spec["length"]
     hwmax = max(s[1] for s in spec["body"])
 
-    parts.append(loft("Body_shell", spec["body"], "Paint", n=spec.get("round", 4.0)))
+    parts.append(loft("Body_shell", spec["body"], "Paint", n=spec.get("round", 4.0), subdiv=2, taper=0.16))
+
+    # Details that catch light and shadow, so the body reads as a 3D object:
+    r_w, w_w = spec["wheel"]
+    for ay in spec["axles"]:
+        for sx in (-1, 1):
+            parts.append(arch_flare(f"Flare_{ay}_{sx}", sx * (width_at(spec["body"], ay) - 0.02), ay, r_w))
+    front_axle, rear_axle = spec["axles"]
+    for sx in (-1, 1):
+        # Door shut lines (thin dark grooves) and a side intake behind the front wheel.
+        for dy in spec.get("doors", [front_axle + 0.75, (front_axle + rear_axle) / 2 + 0.45]):
+            x = sx * (width_at(spec["body"], dy) + 0.004)
+            parts.append(box(f"Door_{dy}_{sx}", (0.012, 0.025, 0.42), (x, dy, 0.55), "Trim"))
+        vy = front_axle + 0.62
+        parts.append(box(f"Vent_{sx}", (0.03, 0.42, 0.12), (sx * (width_at(spec["body"], vy) - 0.005), vy, 0.6), "Trim",
+                         (0, 0, 0)))
     if spec.get("cabin"):
         parts.append(loft("Cabin_glass", spec["cabin"], "Glass", n=3.5))
         # Roof panel: a thin painted skin over the top of the cabin.
@@ -190,7 +234,7 @@ def build_car(spec):
                          (sx * hwmax * 0.99, (spec["axles"][0] + spec["axles"][1]) / 2, 0.28), "Trim"))
         if spec.get("cabin"):
             mz = spec["mirror_z"]
-            parts.append(box(f"Mirror_{sx}", (0.16, 0.1, 0.08), (sx * (hwmax * 0.86 + 0.04), spec["mirror_y"], mz), "Paint"))
+            parts.append(box(f"Mirror_{sx}", (0.16, 0.1, 0.08), (sx * (hwmax * 0.8), spec["mirror_y"], mz), "Paint"))
     if spec.get("spoiler"):
         sy, sz, sw = spec["spoiler"]
         parts.append(box("Wing", (sw, 0.3, 0.04), (0, sy, sz), "Paint", (math.radians(-6), 0, 0)))

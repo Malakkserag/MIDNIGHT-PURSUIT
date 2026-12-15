@@ -95,6 +95,7 @@ public class KnockoutMode : MonoBehaviour
         Center = playerCar.transform.position + Vector3.up * arenaHeight;
         topY = Center.y;
         BuildArena();
+        SetSunsetSky();
 
         // Spawn points: a ring around the middle, every car facing the centre.
         int count = rivals + 1;
@@ -184,6 +185,59 @@ public class KnockoutMode : MonoBehaviour
         AddLight(new Vector3(-h, 8f, h), new Color(1f, 0.3f, 0.8f), 35f, 4f);
         AddLight(new Vector3(h, 8f, -h), new Color(1f, 0.3f, 0.8f), 35f, 4f);
         AddLight(new Vector3(-h, 8f, -h), neon, 35f, 4f);
+    }
+
+    /// <summary>
+    /// The Knockout is fought at SUNSET, high above the city (the chase keeps its midnight sky):
+    /// - a procedural sky (Unity's physically based "Skybox/Procedural" shader) with the sun just
+    ///   above the horizon, a thick atmosphere for strong orange/red scattering and a warm tint,
+    /// - the main directional light becomes a low, orange sun,
+    /// - warm fog in the distance and ambient light taken from the new sky,
+    /// - the camera draws the skybox instead of a flat colour.
+    /// The glossy cars reflect this sky (CarShine's reflection probe), which is what makes them pop.
+    /// </summary>
+    private static void SetSunsetSky()
+    {
+        Shader skyShader = Shader.Find("Skybox/Procedural");
+        if (skyShader != null)
+        {
+            var sky = new Material(skyShader);
+            sky.SetFloat("_SunDisk", 2f);             // high-quality sun disk
+            sky.SetFloat("_SunSize", 0.06f);
+            sky.SetFloat("_SunSizeConvergence", 4f);
+            sky.SetFloat("_AtmosphereThickness", 2.6f); // thick air = deep orange and red
+            sky.SetColor("_SkyTint", new Color(1f, 0.55f, 0.45f));
+            sky.SetColor("_GroundColor", new Color(0.18f, 0.08f, 0.12f));
+            sky.SetFloat("_Exposure", 1.25f);
+            RenderSettings.skybox = sky;
+        }
+
+        // The sun: the brightest directional light, turned low over the horizon and coloured orange.
+        Light sun = null;
+        foreach (Light l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+            if (l.type == LightType.Directional && (sun == null || l.intensity > sun.intensity)) sun = l;
+        if (sun == null)
+        {
+            sun = new GameObject("SunsetSun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+        }
+        sun.transform.rotation = Quaternion.Euler(8f, -35f, 0f);  // 8 degrees above the horizon
+        sun.color = new Color(1f, 0.55f, 0.28f);
+        sun.intensity = 1.6f;
+        sun.shadows = LightShadows.Soft;
+        RenderSettings.sun = sun;
+
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Skybox;
+        RenderSettings.ambientIntensity = 1.1f;
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.Linear;
+        RenderSettings.fogColor = new Color(0.95f, 0.5f, 0.35f);
+        RenderSettings.fogStartDistance = 120f;
+        RenderSettings.fogEndDistance = 900f;
+        DynamicGI.UpdateEnvironment(); // recompute ambient light from the new sky
+
+        Camera cam = Camera.main;
+        if (cam != null) cam.clearFlags = CameraClearFlags.Skybox;
     }
 
     /// <summary>
