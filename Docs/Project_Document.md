@@ -541,7 +541,10 @@ The **Race** mode was built by Chantal on her own branch (`feature/chantal-race`
 
 - **Minimap:** the race now uses the game's neon OpenGL minimap (section 3.2) instead of its own, with the **race route** added on top: a yellow line joins the checkpoints in order, each checkpoint is a small square (the finish line is white), the next checkpoint to drive through pulses bigger and sticks to the rim when it is out of range, and the rival cars show as pink dots.
 - **Results screen:** rebuilt like the Knockout results, with a full-screen gradient, a big FINISH! that shrinks into place, then a podium for the top three (gold, silver and bronze cards of different heights), bars for the other places, the player's entry glowing cyan, each car's finish time (or RACING... for cars still driving), a pulsing gold NEW RECORD!, and RACE AGAIN / MAIN MENU buttons, all sliding in one after another. Chantal's logic (finishing order, times and the saved best time) is unchanged; only the drawing was replaced.
-- **Race HUD:** the same neon speedometer as the Chase, and the race position in a dark card with a yellow edge.
+- **Race HUD:** the same neon speedometer as the Chase, and the race position in a dark card with a yellow edge. While the results are on screen, the race HUD and the minimap hide, so they no longer show through behind it.
+
+![The race with the neon HUD and the route on the minimap](Screenshots/103_race_neon_hud_minimap.webp)
+![The race results podium](Screenshots/104_race_results_podium.webp)
 
 ### 6.19 A sunset sky for the Knockout
 

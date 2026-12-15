@@ -17,6 +17,10 @@ public class RaceResults : MonoBehaviour
     [Tooltip("Seconds the big FINISH message shows before the leaderboard appears.")]
     [SerializeField] private float leaderboardDelay = 2f;
 
+    /// <summary>True while the full-screen results are up (the race HUD and minimap hide then).</summary>
+    public static bool Showing { get; private set; }
+    private void OnDisable() => Showing = false;
+
     private RaceManager race;
     private float finishedAt = -1f;
     private int playerPlace;
@@ -31,6 +35,7 @@ public class RaceResults : MonoBehaviour
 
     private void Start()
     {
+        Showing = false;
         race = RaceManager.Instance;
         if (race != null) race.PlayerFinished += OnPlayerFinished;
     }
@@ -74,6 +79,7 @@ public class RaceResults : MonoBehaviour
         if (title == null) CreateStyles();
         float s = Mathf.Clamp(Screen.height / 1080f, 0.6f, 2f);
 
+        Showing = Time.time - finishedAt >= leaderboardDelay;
         if (Time.time - finishedAt < leaderboardDelay) DrawFinishBanner(s);
         else DrawLeaderboard(s);
     }

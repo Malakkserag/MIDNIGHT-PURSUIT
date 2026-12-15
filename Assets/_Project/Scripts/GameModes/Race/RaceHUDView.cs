@@ -35,6 +35,7 @@ public class RaceHUDView : MonoBehaviour
     {
         if (race == null || race.PlayerCar == null) return;
         if (GameState.Current == GameState.State.Menu) return;
+        if (RaceResults.Showing) return; // the results screen has the screen to itself
         if (big == null) CreateStyles();
 
         float s = Mathf.Clamp(Screen.height / 1080f, 0.6f, 2f);

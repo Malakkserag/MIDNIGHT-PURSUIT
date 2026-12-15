@@ -107,7 +107,7 @@ public class GLMinimap : MonoBehaviour
     private void OnGUI()
     {
         if (Event.current.type != EventType.Repaint) return;
-        if (!GameState.IsPlaying || player == null || KnockoutMode.Active || navVerts == null) return;
+        if (!GameState.IsPlaying || player == null || KnockoutMode.Active || navVerts == null || RaceResults.Showing) return;
         CreateMaterial();
 
         float radius = Screen.height * radiusOfScreen;
