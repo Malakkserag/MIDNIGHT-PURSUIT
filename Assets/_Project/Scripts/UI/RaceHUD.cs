@@ -84,6 +84,7 @@ public class RaceHUD : MonoBehaviour
         if (GetComponent<PickupSpawner>() == null) gameObject.AddComponent<PickupSpawner>();
         if (GetComponent<TrafficManager>() == null) gameObject.AddComponent<TrafficManager>();
         if (GetComponent<PoliceSpawner>() == null) gameObject.AddComponent<PoliceSpawner>();
+        if (GetComponent<KnockoutMode>() == null) gameObject.AddComponent<KnockoutMode>();
         menu = GetComponent<MainMenu>();
         if (menu == null) menu = gameObject.AddComponent<MainMenu>();
     }
@@ -91,7 +92,7 @@ public class RaceHUD : MonoBehaviour
     private void Update()
     {
         if (GameState.IsPlaying) escapeTime += Time.deltaTime;
-        if (GameState.Current == GameState.State.Busted) menu.OnBusted(escapeTime);
+        if (GameState.Current == GameState.State.Busted && !KnockoutMode.Active) menu.OnBusted(escapeTime);
 
         if (GameState.IsPlaying && CameraPressed() && ChaseCam != null) ChaseCam.NextView();
 
@@ -181,6 +182,7 @@ public class RaceHUD : MonoBehaviour
 
         float kmh = playerCar != null ? Mathf.Abs(playerCar.ForwardSpeed) * 3.6f : 0f;
         GUI.Label(new Rect(Screen.width - 320, Screen.height - 90, 300, 70), $"{kmh:0} km/h", speedStyle);
+        if (KnockoutMode.Active) return; // Knockout draws its own HUD (no escape timer / busting)
         float timerBottom = DrawEscapeTimer();
 
         // Bust meter: fills while the police is touching you. Centred under the timer.

@@ -1,0 +1,420 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// KNOCKOUT mode: the player and several AI cars fight on a platform floating high above the city.
+/// Push the others off the edge; the last car still on the platform wins.
+///
+/// Everything is built at runtime in the city scene: when the Knockout mode is chosen, the police,
+/// traffic, pickups, minimap and radar are switched off, a temporary grey platform is built in the
+/// sky and the cars are placed on it. The platform is a placeholder: the code only needs its
+/// centre, its half-size and its top height, so a real arena model can replace it later.
+/// RaceHUD adds this component automatically.
+/// </summary>
+public class KnockoutMode : MonoBehaviour
+{
+    /// <summary>True while a Knockout match is running in this scene.</summary>
+    public static bool Active { get; private set; }
+
+    [Header("Arena (temporary grey platform)")]
+    [SerializeField] private float arenaHeight = 150f;   // above the player's start, in the night sky
+    [SerializeField] private float arenaSize = 64f;       // square platform, metres per side
+    [SerializeField] private float platformThickness = 3f;
+    [Tooltip("A car this far below the platform top is out.")]
+    [SerializeField] private float fallOutDepth = 6f;
+
+    [Header("Match")]
+    [SerializeField] private int rivals = 5;
+    [SerializeField] private float playerTopSpeed = 26f; // ~94 km/h: the arena is small
+    [SerializeField] private float countdownTime = 3f;
+
+    private enum Phase { Off, Countdown, Fight, Over }
+    private Phase phase = Phase.Off;
+    private float phaseTime;
+
+    public bool Fighting => phase == Phase.Fight;
+    public Vector3 Center { get; private set; }
+    private float topY;
+
+    private class Fighter
+    {
+        public Transform t;
+        public SimpleCarController car;
+        public string name;
+        public Color color;
+        public bool alive = true;
+        public bool isPlayer;
+    }
+
+    private readonly List<Fighter> fighters = new List<Fighter>();
+    private Fighter player;
+    private int playerPlace;
+    private GameObject arena;
+
+    private static readonly (string model, string name, Color color)[] Rivals =
+    {
+        ("Samurai_Red_A", "RED", new Color(1f, 0.25f, 0.2f)),
+        ("Samurai_Yellow_A", "YELLOW", new Color(1f, 0.85f, 0.1f)),
+        ("Samurai_Green_A", "GREEN", new Color(0.3f, 0.95f, 0.35f)),
+        ("Samurai_White_A", "WHITE", new Color(0.95f, 0.95f, 0.95f)),
+        ("Samurai_Grey_A", "GREY", new Color(0.65f, 0.65f, 0.7f)),
+        ("Samurai_Black_A", "BLACK", new Color(0.45f, 0.45f, 0.5f)),
+    };
+
+    private void Awake() => Active = false;
+
+    private void Update()
+    {
+        if (phase == Phase.Off)
+        {
+            if (GameState.IsPlaying && GameModes.Current == GameModes.Mode.Knockout) Begin();
+            return;
+        }
+
+        phaseTime += Time.deltaTime;
+        if (phase == Phase.Countdown && phaseTime >= countdownTime)
+        {
+            phase = Phase.Fight;
+            phaseTime = 0f;
+            player.car.PlayerControlled = true;
+            Toast("GO!", new Color(0.25f, 0.9f, 1f));
+        }
+        if (phase == Phase.Fight && GameState.IsPlaying) CheckEliminations();
+    }
+
+    // ---------------------------------------------------------------- setup
+
+    private void Begin()
+    {
+        Active = true;
+        DisableChaseSystems();
+
+        SimpleCarController playerCar = FindPlayerCar();
+        if (playerCar == null) { Debug.LogWarning("Knockout: no player car found."); return; }
+
+        Center = playerCar.transform.position + Vector3.up * arenaHeight;
+        topY = Center.y;
+        BuildArena();
+
+        // Spawn points: a ring around the middle, every car facing the centre.
+        int count = rivals + 1;
+        float ring = arenaSize * 0.33f;
+        for (int i = 0; i < count; i++)
+        {
+            float a = i * Mathf.PI * 2f / count;
+            Vector3 pos = Center + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * ring;
+            Quaternion rot = Quaternion.LookRotation(Center - pos, Vector3.up);
+            if (i == 0) player = AddPlayer(playerCar, pos, rot);
+            else fighters.Add(SpawnRival(playerCar, pos, rot, Rivals[(i - 1) % Rivals.Length]));
+        }
+
+        phase = Phase.Countdown;
+        phaseTime = 0f;
+    }
+
+    private static SimpleCarController FindPlayerCar()
+    {
+        foreach (SimpleCarController c in FindObjectsByType<SimpleCarController>(FindObjectsSortMode.None))
+            if (c.PlayerControlled && c.GetComponent<PoliceChaseAI>() == null) return c;
+        return null;
+    }
+
+    private void DisableChaseSystems()
+    {
+        foreach (PoliceChaseAI p in FindObjectsByType<PoliceChaseAI>(FindObjectsSortMode.None)) p.gameObject.SetActive(false);
+        foreach (TrafficCar t in FindObjectsByType<TrafficCar>(FindObjectsSortMode.None)) Destroy(t.gameObject);
+        foreach (Pickup p in FindObjectsByType<Pickup>(FindObjectsSortMode.None)) Destroy(p.gameObject);
+        DisableOnThis<PoliceSpawner>();
+        DisableOnThis<TrafficManager>();
+        DisableOnThis<PickupSpawner>();
+        DisableOnThis<Minimap>();
+        DisableOnThis<GLRadar>();
+    }
+
+    private void DisableOnThis<T>() where T : Behaviour
+    {
+        T c = GetComponent<T>();
+        if (c != null) c.enabled = false;
+    }
+
+    private void BuildArena()
+    {
+        arena = new GameObject("KnockoutArena (temporary)");
+        arena.transform.position = Center;
+
+        // The platform: one big flat box. Its top surface is at Center.y.
+        GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        floor.name = "Platform";
+        floor.transform.SetParent(arena.transform, false);
+        floor.transform.localPosition = new Vector3(0f, -platformThickness / 2f, 0f);
+        floor.transform.localScale = new Vector3(arenaSize, platformThickness, arenaSize);
+        floor.GetComponent<Renderer>().material.color = new Color(0.22f, 0.22f, 0.26f);
+
+        // Neon strips along the edges so you can see where the platform ends.
+        float h = arenaSize / 2f;
+        Color neon = new Color(0.25f, 0.9f, 1f);
+        EdgeStrip(new Vector3(0f, 0.05f, h - 0.3f), new Vector3(arenaSize, 0.1f, 0.6f), neon);
+        EdgeStrip(new Vector3(0f, 0.05f, -h + 0.3f), new Vector3(arenaSize, 0.1f, 0.6f), neon);
+        EdgeStrip(new Vector3(h - 0.3f, 0.05f, 0f), new Vector3(0.6f, 0.1f, arenaSize), neon);
+        EdgeStrip(new Vector3(-h + 0.3f, 0.05f, 0f), new Vector3(0.6f, 0.1f, arenaSize), neon);
+
+        // Lights: one big light above the middle, coloured lights at the corners.
+        AddLight(new Vector3(0f, 30f, 0f), Color.white, 90f, 6f);
+        AddLight(new Vector3(h, 8f, h), neon, 35f, 4f);
+        AddLight(new Vector3(-h, 8f, h), new Color(1f, 0.3f, 0.8f), 35f, 4f);
+        AddLight(new Vector3(h, 8f, -h), new Color(1f, 0.3f, 0.8f), 35f, 4f);
+        AddLight(new Vector3(-h, 8f, -h), neon, 35f, 4f);
+    }
+
+    private void EdgeStrip(Vector3 localPos, Vector3 size, Color color)
+    {
+        GameObject s = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Destroy(s.GetComponent<Collider>());
+        s.transform.SetParent(arena.transform, false);
+        s.transform.localPosition = localPos;
+        s.transform.localScale = size;
+        Material m = s.GetComponent<Renderer>().material;
+        m.color = color;
+        m.EnableKeyword("_EMISSION");
+        m.SetColor("_EmissionColor", color * 3f);
+    }
+
+    private void AddLight(Vector3 localPos, Color color, float range, float intensity)
+    {
+        var go = new GameObject("ArenaLight");
+        go.transform.SetParent(arena.transform, false);
+        go.transform.localPosition = localPos;
+        Light l = go.AddComponent<Light>();
+        l.type = LightType.Point;
+        l.color = color;
+        l.range = range;
+        l.intensity = intensity;
+    }
+
+    private Fighter AddPlayer(SimpleCarController car, Vector3 pos, Quaternion rot)
+    {
+        Place(car.GetComponent<Rigidbody>(), car.GetComponent<BoxCollider>(), pos, rot);
+        car.SetMaxSpeed(playerTopSpeed);
+        car.RecoverWhenFlying = false;
+        car.PlayerControlled = false; // held still until GO
+        car.SetInput(0f, 0f, true);
+        if (car.GetComponent<KnockoutBumper>() == null) car.gameObject.AddComponent<KnockoutBumper>();
+        var f = new Fighter { t = car.transform, car = car, name = "YOU", color = Color.white, isPlayer = true };
+        fighters.Add(f);
+        return f;
+    }
+
+    private Fighter SpawnRival(SimpleCarController playerCar, Vector3 pos, Quaternion rot, (string model, string name, Color color) look)
+    {
+        BoxCollider playerBox = playerCar.GetComponent<BoxCollider>();
+        Rigidbody playerRb = playerCar.GetComponent<Rigidbody>();
+
+        var go = new GameObject("Knockout_" + look.name);
+        var box = go.AddComponent<BoxCollider>();
+        box.center = playerBox != null ? playerBox.center : new Vector3(0f, 0.7f, 0f);
+        box.size = playerBox != null ? playerBox.size : new Vector3(1.9f, 1.3f, 4.4f);
+        var rb = go.AddComponent<Rigidbody>();
+        rb.mass = playerRb != null ? playerRb.mass : 1200f;
+
+        // Model: a colour variant of the sports car, placed like the player's model.
+        GameObject source = Resources.Load<GameObject>("TrafficCars/" + look.model);
+        Transform playerModel = playerCar.transform.Find("Model");
+        if (source != null)
+        {
+            GameObject m = Instantiate(source, go.transform, false);
+            m.name = "Model";
+            if (playerModel != null)
+            {
+                m.transform.localPosition = playerModel.localPosition;
+                m.transform.localRotation = playerModel.localRotation;
+                m.transform.localScale = playerModel.localScale;
+            }
+            foreach (Collider c in m.GetComponentsInChildren<Collider>()) Destroy(c);
+            foreach (Rigidbody r in m.GetComponentsInChildren<Rigidbody>()) Destroy(r);
+            foreach (Animator a in m.GetComponentsInChildren<Animator>()) Destroy(a);
+        }
+
+        SimpleCarController car = go.AddComponent<SimpleCarController>();
+        KnockoutAI ai = go.AddComponent<KnockoutAI>();
+        ai.Mode = this;
+        go.AddComponent<KnockoutBumper>();
+        Place(rb, box, pos, rot);
+        return new Fighter { t = go.transform, car = car, name = look.name, color = look.color };
+    }
+
+    private static void Place(Rigidbody rb, BoxCollider box, Vector3 pos, Quaternion rot)
+    {
+        float lift = box != null ? box.size.y * 0.5f - box.center.y + 0.2f : 1f;
+        rb.linearVelocity = Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
+        rb.position = pos + Vector3.up * lift;
+        rb.rotation = rot;
+        rb.transform.SetPositionAndRotation(rb.position, rot);
+    }
+
+    // ---------------------------------------------------------------- queries used by the AI
+
+    /// <summary>Is this point over the platform, at least 'margin' metres in from the edge?</summary>
+    public bool IsInside(Vector3 p, float margin)
+    {
+        float h = arenaSize / 2f - margin;
+        return Mathf.Abs(p.x - Center.x) < h && Mathf.Abs(p.z - Center.z) < h;
+    }
+
+    public bool IsAlive(Transform t)
+    {
+        foreach (Fighter f in fighters) if (f.t == t) return f.alive;
+        return false;
+    }
+
+    /// <summary>Chooses who to attack: the nearest car, with a preference for the player.</summary>
+    public Transform PickTarget(Transform self)
+    {
+        Transform best = null;
+        float bestScore = float.MaxValue;
+        foreach (Fighter f in fighters)
+        {
+            if (!f.alive || f.t == self) continue;
+            float score = Vector3.Distance(self.position, f.t.position) * (f.isPlayer ? 0.6f : 1f) + Random.Range(0f, 8f);
+            if (score < bestScore) { bestScore = score; best = f.t; }
+        }
+        return best;
+    }
+
+    // ---------------------------------------------------------------- match flow
+
+    private int AliveCount()
+    {
+        int n = 0;
+        foreach (Fighter f in fighters) if (f.alive) n++;
+        return n;
+    }
+
+    private void CheckEliminations()
+    {
+        foreach (Fighter f in fighters)
+        {
+            if (!f.alive || f.t == null || f.t.position.y > topY - fallOutDepth) continue;
+            f.alive = false;
+            int left = AliveCount();
+            if (f.isPlayer)
+            {
+                playerPlace = left + 1;
+                EndMatch();
+                return;
+            }
+            Toast($"{f.name} IS OUT!", f.color);
+            Destroy(f.t.gameObject, 3f); // let it fall out of view first
+        }
+
+        if (player.alive && AliveCount() == 1)
+        {
+            playerPlace = 1;
+            EndMatch();
+        }
+    }
+
+    private void EndMatch()
+    {
+        phase = Phase.Over;
+        phaseTime = 0f;
+        GameState.SetBusted(); // freezes the cars and the player's input; the result screen is drawn below
+    }
+
+    // ---------------------------------------------------------------- HUD
+
+    private string toastText;
+    private Color toastColor;
+    private float toastUntil;
+    private GUIStyle big, mid, small, btn;
+
+    private void Toast(string text, Color color)
+    {
+        toastText = text;
+        toastColor = color;
+        toastUntil = Time.time + 1.6f;
+    }
+
+    private void OnGUI()
+    {
+        if (phase == Phase.Off) return;
+        BuildStyles();
+        float s = Mathf.Clamp(Screen.height / 1080f, 0.6f, 2f);
+        big.fontSize = Mathf.RoundToInt(140 * s);
+        mid.fontSize = Mathf.RoundToInt(44 * s);
+        small.fontSize = Mathf.RoundToInt(26 * s);
+        btn.fontSize = Mathf.RoundToInt(26 * s);
+
+        if (phase == Phase.Over)
+        {
+            DrawResult(s);
+            return;
+        }
+        if (GameState.Current != GameState.State.Playing) return; // paused: the pause menu is drawn by MainMenu
+
+        // Top centre: title and cars left.
+        Outlined(new Rect(0, 14 * s, Screen.width, 50 * s), "KNOCKOUT", mid, new Color(1f, 0.3f, 0.8f), 3f * s);
+        Outlined(new Rect(0, 62 * s, Screen.width, 34 * s), $"CARS LEFT: {AliveCount()}", small, Color.white, 2f * s);
+
+        if (phase == Phase.Countdown)
+        {
+            int n = Mathf.CeilToInt(countdownTime - phaseTime);
+            Outlined(new Rect(0, Screen.height * 0.3f, Screen.width, 160 * s), n.ToString(), big, new Color(1f, 0.82f, 0.05f), 5f * s);
+            Outlined(new Rect(0, Screen.height * 0.3f + 160 * s, Screen.width, 40 * s), "Push the others off the platform!", small, Color.white, 2f * s);
+        }
+        else if (toastText != null && Time.time < toastUntil)
+        {
+            Outlined(new Rect(0, Screen.height * 0.26f, Screen.width, 70 * s), toastText, mid, toastColor, 3f * s);
+        }
+    }
+
+    private void DrawResult(float s)
+    {
+        GUI.color = new Color(0f, 0f, 0.02f, 0.55f);
+        GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+        GUI.color = Color.white;
+
+        bool won = playerPlace == 1;
+        float y = Screen.height * 0.22f;
+        big.fontSize = Mathf.RoundToInt(110 * s);
+        Outlined(new Rect(0, y, Screen.width, 130 * s), won ? "YOU WIN!" : "YOU'RE OUT!", big,
+            won ? new Color(0.3f, 1f, 0.45f) : new Color(1f, 0.25f, 0.2f), 5f * s);
+        Outlined(new Rect(0, y + 135 * s, Screen.width, 50 * s), $"Place: {Ordinal(playerPlace)} of {fighters.Count}", mid, Color.white, 2f * s);
+
+        float bw = 300 * s, bh = 64 * s, cx = Screen.width / 2f;
+        if (GUI.Button(new Rect(cx - bw / 2, y + 220 * s, bw, bh), "PLAY AGAIN", btn)) Click(GameState.Retry);
+        if (GUI.Button(new Rect(cx - bw / 2, y + 220 * s + bh + 16 * s, bw, bh), "MAIN MENU", btn)) Click(GameState.GoToMenu);
+    }
+
+    private static void Click(System.Action action)
+    {
+        AudioManager.PlayUI(ProcAudio.Click, 0.8f);
+        action();
+    }
+
+    private static string Ordinal(int n) => n == 1 ? "1st" : n == 2 ? "2nd" : n == 3 ? "3rd" : n + "th";
+
+    private void BuildStyles()
+    {
+        if (big != null) return;
+        Font headline = Font.CreateDynamicFontFromOSFont(new[] { "Impact", "Arial Black", "Arial" }, 64);
+        big = new GUIStyle(GUI.skin.label) { font = headline, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow };
+        mid = new GUIStyle(big);
+        small = new GUIStyle(big);
+        btn = new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold };
+        btn.normal.textColor = Color.white;
+        btn.hover.textColor = new Color(1f, 0.4f, 0.85f);
+    }
+
+    private static void Outlined(Rect r, string text, GUIStyle style, Color color, float thick)
+    {
+        style.normal.textColor = new Color(0f, 0f, 0f, 0.85f);
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dy = -1; dy <= 1; dy++)
+                if (dx != 0 || dy != 0) GUI.Label(new Rect(r.x + dx * thick, r.y + dy * thick, r.width, r.height), text, style);
+        style.normal.textColor = color;
+        GUI.Label(r, text, style);
+    }
+
+    private void OnDestroy() => Active = false;
+}

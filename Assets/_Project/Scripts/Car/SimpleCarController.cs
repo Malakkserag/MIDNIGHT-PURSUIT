@@ -176,6 +176,11 @@ public class SimpleCarController : MonoBehaviour
             // Grip: remove part of the sideways velocity
             Vector3 sideways = Vector3.Dot(rb.linearVelocity, transform.right) * transform.right;
             float currentGrip = handbrake ? grip * 0.3f : grip;
+            if (stunTimer > 0f)
+            {
+                stunTimer -= Time.fixedDeltaTime;
+                currentGrip *= 0.05f; // just got rammed: slide with the hit instead of cancelling it
+            }
             rb.AddForce(-sideways * currentGrip, ForceMode.VelocityChange);
 
             // Downforce: faster = pressed harder onto the road, so kerbs don't launch the car.
@@ -226,6 +231,16 @@ public class SimpleCarController : MonoBehaviour
 
     public bool IsGrounded { get; private set; }
 
+    /// <summary>
+    /// Off = a car flying through the air is NOT put back on the road (Knockout: falling off the
+    /// platform must be final). Flipped cars are still put back upright.
+    /// </summary>
+    public bool RecoverWhenFlying { get; set; } = true;
+
+    private float stunTimer;
+    /// <summary>Almost no tyre grip for a moment, so a rammed car slides with the hit (Knockout).</summary>
+    public void Stun(float seconds) => stunTimer = Mathf.Max(stunTimer, seconds);
+
     private float troubleTimer;
 
     private bool CheckGrounded()
@@ -251,7 +266,7 @@ public class SimpleCarController : MonoBehaviour
         bool tilted = transform.up.y < 0.7f;
         // "Flying" = no ground under the car AND really off the road (rising or falling fast),
         // so small bumps at speed never trigger a reset.
-        bool flying = !IsGrounded && Mathf.Abs(rb.linearVelocity.y) > 2f;
+        bool flying = RecoverWhenFlying && !IsGrounded && Mathf.Abs(rb.linearVelocity.y) > 2f;
         if (tilted || flying) troubleTimer += Time.fixedDeltaTime;
         else troubleTimer = 0f;
 

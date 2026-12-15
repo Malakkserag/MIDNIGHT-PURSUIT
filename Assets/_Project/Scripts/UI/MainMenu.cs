@@ -57,7 +57,7 @@ public class MainMenu : MonoBehaviour
         {
             case GameState.State.Menu: DrawStartMenu(); break;
             case GameState.State.Paused: DrawPauseMenu(); break;
-            case GameState.State.Busted: DrawBusted(); break;
+            case GameState.State.Busted: if (!KnockoutMode.Active) DrawBusted(); break; // Knockout has its own result screen
         }
     }
 
