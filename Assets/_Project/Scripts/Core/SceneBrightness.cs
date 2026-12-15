@@ -29,6 +29,24 @@ public class SceneBrightness : MonoBehaviour
         volume.profile = ScriptableObject.CreateInstance<VolumeProfile>();
         adjust = volume.profile.Add<ColorAdjustments>(true);
         adjust.postExposure.overrideState = true;
+        // A little more contrast and colour so the scene doesn't look washed out and flat.
+        adjust.contrast.Override(15f);
+        adjust.saturation.Override(12f);
+
+        // Bloom: bright things (headlights, street lights, sirens, neon, glossy highlights) glow softly.
+        Bloom bloom = volume.profile.Add<Bloom>(true);
+        bloom.threshold.Override(1.0f);
+        bloom.intensity.Override(0.7f);
+        bloom.scatter.Override(0.65f);
+
+        // Tone mapping keeps very bright highlights from turning into flat white patches.
+        Tonemapping tone = volume.profile.Add<Tonemapping>(true);
+        tone.mode.Override(TonemappingMode.Neutral);
+
+        // Slightly darker screen edges draw the eye to the car in the middle.
+        Vignette vignette = volume.profile.Add<Vignette>(true);
+        vignette.intensity.Override(0.28f);
+        vignette.smoothness.Override(0.45f);
     }
 
     private void Update()
