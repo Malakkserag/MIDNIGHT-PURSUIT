@@ -82,7 +82,7 @@ public class CarSkins : MonoBehaviour
         // in their own colour, police and traffic get none (a city full of glowing cars looks cheap).
         bool knockout = car.GetComponent<KnockoutAI>() != null;
         Color glow = player ? new Color(0.1f, 0.85f, 1f) : knockout ? Saturated(paint) : Color.black;
-        ApplyMaterials(model, paint, glow);
+        ApplyMaterials(model, paint, glow, Resources.Load<Texture2D>("Cars/" + style + "_AO"));
         if (glow != Color.black)
         {
             var l = new GameObject("UnderglowLight").AddComponent<Light>();
@@ -178,13 +178,39 @@ public class CarSkins : MonoBehaviour
         return result;
     }
 
+    private static Texture2D flakes;
+
+    /// <summary>
+    /// A 256x256 normal map of random tiny "flakes": each texel gets a slightly tilted normal, so the
+    /// paint's highlights break into small sparkles, like the aluminium flakes in real metallic paint.
+    /// Normal maps store a direction per pixel (x, y, z packed into r, g, b around 0.5).
+    /// </summary>
+    private static Texture2D FlakeNormals()
+    {
+        if (flakes != null) return flakes;
+        const int N = 256;
+        flakes = new Texture2D(N, N, TextureFormat.RGBA32, true, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
+        var px = new Color[N * N];
+        var rng = new System.Random(42);
+        for (int i = 0; i < px.Length; i++)
+        {
+            float nx = (float)(rng.NextDouble() * 2 - 1) * 0.35f;
+            float ny = (float)(rng.NextDouble() * 2 - 1) * 0.35f;
+            float nz = Mathf.Sqrt(Mathf.Max(0f, 1f - nx * nx - ny * ny));
+            px[i] = new Color(nx * 0.5f + 0.5f, ny * 0.5f + 0.5f, nz * 0.5f + 0.5f, 1f);
+        }
+        flakes.SetPixels(px);
+        flakes.Apply(true);
+        return flakes;
+    }
+
     private static Color Saturated(Color c)
     {
         Color.RGBToHSV(c, out float h, out float s, out _);
         return s < 0.2f ? new Color(0.7f, 0.85f, 1f) : Color.HSVToRGB(h, 1f, 1f); // white/grey cars glow ice-blue
     }
 
-    private void ApplyMaterials(GameObject model, Color paint, Color underglow)
+    private void ApplyMaterials(GameObject model, Color paint, Color underglow, Texture2D ao)
     {
         if (lit == null) lit = Shader.Find("Universal Render Pipeline/Lit");
         if (complexLit == null) complexLit = Shader.Find("Universal Render Pipeline/Complex Lit");
@@ -216,6 +242,21 @@ public class CarSkins : MonoBehaviour
                 m.SetColor("_BaseColor", look.color);
                 m.SetFloat("_Smoothness", look.smooth);
                 m.SetFloat("_Metallic", look.metal);
+                // Baked ambient occlusion (Blender): soft contact shadows in gaps, under the arches and
+                // along the lower body. Only the Body mesh has the matching UVs; wheels skip it.
+                if (ao != null && r.name.StartsWith("Body") && look.glow <= 0f)
+                {
+                    m.SetTexture("_OcclusionMap", ao);
+                    m.SetFloat("_OcclusionStrength", 1f);
+                }
+                if (isPaint)
+                {
+                    // Metallic flakes: a fine, sparkly normal map so highlights glitter like real metallic paint.
+                    m.SetTexture("_BumpMap", FlakeNormals());
+                    m.SetTextureScale("_BumpMap", new Vector2(18f, 18f));
+                    m.SetFloat("_BumpScale", 0.12f);
+                    m.EnableKeyword("_NORMALMAP");
+                }
                 if (isPaint && shader == complexLit)
                 {
                     // Clear coat: a second, perfectly glossy transparent layer over the metallic colour,

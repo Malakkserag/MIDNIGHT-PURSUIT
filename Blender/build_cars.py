@@ -271,6 +271,52 @@ def build_car(spec):
         wheel(name, x, y, r, w)
 
 
+def bake_ao(path, size=1024, samples=48):
+    """Bakes AMBIENT OCCLUSION for the "Body" object into a texture.
+    AO = how much of the sky each point can see. Points deep in gaps (under the wheel arches, between
+    panels, the lower sides near the road) see less of it and get darker. Baking it into a texture
+    gives the car soft contact shadows that a real-time game can't compute well on its own.
+    A temporary ground plane is added so the lower body darkens near the road, like a real car."""
+    body = bpy.data.objects["Body"]
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = samples
+
+    # UV layout for the texture (automatic "smart" projection with a small margin between islands).
+    bpy.ops.object.select_all(action="DESELECT")
+    body.select_set(True)
+    bpy.context.view_layer.objects.active = body
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.01)
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    bpy.ops.mesh.primitive_plane_add(size=30, location=(0, 0, 0))
+    ground = bpy.context.active_object
+
+    img = bpy.data.images.new("AO", size, size, alpha=False)
+    for m in body.data.materials:
+        m.use_nodes = True
+        node = m.node_tree.nodes.new("ShaderNodeTexImage")
+        node.image = img
+        m.node_tree.nodes.active = node  # bake target
+
+    bpy.ops.object.select_all(action="DESELECT")
+    body.select_set(True)
+    bpy.context.view_layer.objects.active = body
+    scene.render.bake.margin = 8
+    bpy.ops.object.bake(type="AO")
+    img.filepath_raw = path
+    img.file_format = "PNG"
+    img.save()
+
+    bpy.data.objects.remove(ground, do_unlink=True)
+    for m in body.data.materials:  # leave the materials clean for the FBX export
+        for n in [n for n in m.node_tree.nodes if n.type == "TEX_IMAGE"]:
+            m.node_tree.nodes.remove(n)
+
+
 # ------------------------------------------------------------------ the 8 cars
 # body stations: (y, half width, bottom z, top z), from the nose (-y) to the tail (+y).
 # Bottoms around 0.42-0.48 over the axles make the wheel arches.
@@ -362,6 +408,8 @@ if __name__ == "__main__":
         if only and name not in only:
             continue
         build_car(spec)
+        if fbx_dir:
+            bake_ao(os.path.join(fbx_dir, f"{name}_AO.png"))
         if blend_dir:
             bpy.ops.wm.save_as_mainfile(filepath=os.path.join(blend_dir, f"Car_{name}.blend"))
         if fbx_dir:

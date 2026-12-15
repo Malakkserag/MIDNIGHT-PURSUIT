@@ -410,12 +410,27 @@ The player's car was chosen to be the most striking one, and nobody else in the 
 - **Ten-spoke sports rims** over a dark wheel barrel, with **red brake calipers** visible through the spokes.
 
 ![Multi-spoke rims, LED strips and underglow](Screenshots/72_cars_rims_leds_underglow.png)
+**Texture realism: baked ambient occlusion and metallic flakes.** The cars still looked too clean and evenly lit, like a drawing. Real objects are darker where little light can reach them: in gaps, under the wheel arches, and on the lower body near the road. This effect is called **ambient occlusion (AO)**: for every point, how much of the surrounding sky it can "see". Computing it properly in real time is expensive, so we **bake** it in Blender. The script gives each car body an automatic UV layout (Smart UV Project, which unfolds the 3D surface into flat islands on a square texture), adds a temporary ground plane, and uses the Cycles path tracer to store the AO of every point in a 1024 × 1024 texture. In the game, this texture is plugged into the material's **occlusion map**, so every car gets soft contact shadows that match its shape.
+
+![Baked AO texture of the Spider](Screenshots/83_spider_ao_bake.png)
+
+In the image above, the white areas are open to the sky (the bonnet and the boot seen from above), and the dark areas are hidden (the underside, the inside of the wheel arches, around the seats).
+
+We also gave the paint **metallic flakes**: a small generated **normal map** in which each pixel's surface direction is tilted slightly at random. A normal map changes how light reflects without changing the shape, so the paint's highlights break up into tiny sparkles, like the aluminium flakes in real metallic paint. Finally, the reflection probe's resolution was doubled (256 pixels per face) for sharper reflections in the clear coat.
 
 **In the game (`CarSkins.cs`).** Every car is given its body automatically: the old model is only hidden, so physics, colliders, siren lights and AI stay exactly the same. The script finds the headlight and tail-light materials to turn each model the right way round, scales it to the car's collider, and gives every material its real look by name. It also spins the four wheels: the angle a wheel turns is the distance travelled divided by its radius (in radians). Traffic cars get a random style and colour; Knockout rivals keep their colour so the player can still tell them apart.
 
 Problems found by rendering test images before going into Unity, and fixed: wheel spokes that flew away from the car (a rotation applied around the wrong point), black boxes over the wheels, side mirrors floating in the air once the body narrowed at the top, an open-top windscreen lying almost flat, and a chrome strip that came out as a white plate.
 
-### 6.15 A sunset sky for the Knockout
+### 6.15 Knockout timer, leaderboard and fair falls
+
+**A one-minute match.** A Knockout match now lasts **60 seconds**. A clock under the title counts down from 1:00 and turns red and pulses in the last 10 seconds. The match ends when the time is up, when only one car is left, or when the player falls.
+
+**Leaderboard.** At the end, a table ranks all six cars. Every rival gets a made-up **driver name** (shuffled each match, never repeated), a small colour chip matching its car, and its **result**: "SURVIVED" or "WINNER" for cars still on the platform, or **"OUT AT 0:34.2"**, the time after GO when it fell. Cars still on the platform are ranked first (the one nearest the centre is safest), then the fallen cars, with the last one to fall placed highest. The player's row is highlighted. The title says **YOU WIN!**, **YOU SURVIVED!** (still on the platform when time ran out) or **YOU'RE OUT!**.
+
+**Making the AI fall too.** In testing, only the player ever fell. The AI drivers looked ahead for the edge from far away and braked early, and, unlike the player, they **kept steering and braking even right after being rammed**, so a hit could never push them off. Now a rammed AI car loses control for the same short moment as the player (it slides with the hit), and its edge awareness is shorter (it looks 0.75 s ahead instead of 1.3 s, and keeps 3 m from the edge instead of 6 m). The AI fights more like a human driver and can be knocked off.
+
+### 6.16 A sunset sky for the Knockout
 
 The Chase keeps its midnight sky, but the Knockout, high above the city, is fought at **sunset**.
 

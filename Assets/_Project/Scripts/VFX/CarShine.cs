@@ -16,7 +16,7 @@ public class CarShine : MonoBehaviour
 {
     [Range(0f, 1f)][SerializeField] private float paintSmoothness = 0.82f;
     [Range(0f, 1f)][SerializeField] private float paintMetallic = 0.45f;
-    [SerializeField] private int probeResolution = 128;
+    [SerializeField] private int probeResolution = 256;
     [SerializeField] private float probeSize = 220f;
 
     private ReflectionProbe probe;
