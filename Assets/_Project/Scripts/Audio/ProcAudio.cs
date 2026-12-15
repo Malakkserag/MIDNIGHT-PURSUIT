@@ -98,6 +98,24 @@ public static class ProcAudio
         return (Random.value * 2f - 1f) * env * 0.7f;
     }, 0.6f);
 
+    private static AudioClip rotor;
+
+    /// <summary>
+    /// Helicopter rotor "chop": every time a blade passes (15 times a second here) there is a short
+    /// burst of low, filtered air noise with a deep thump, fading fast; under it a constant low engine
+    /// whine. Exactly 1 second long with a whole number of chops, so it loops without a click.
+    /// </summary>
+    public static AudioClip Rotor => rotor != null ? rotor : rotor = MakeFiltered("Rotor", 1f, t =>
+    {
+        const float chops = 15f;
+        float local = (t * chops) % 1f;                                  // 0..1 within one blade pass
+        float burst = Mathf.Exp(-local * 9f);                             // sharp start, quick fade
+        float thump = Mathf.Sin(local * 55f * Mathf.PI * 2f / chops) * burst;
+        float air = (Random.value * 2f - 1f) * burst;
+        float whine = Mathf.Sin(t * 180f * Mathf.PI * 2f) * 0.06f;      // turbine underneath
+        return Soft(thump * 1.4f + air * 0.9f) + whine;
+    }, 0.18f);
+
     /// <summary>Short UI tick.</summary>
     public static AudioClip Click => click != null ? click : click = Make("Click", 0.06f, (t, i) =>
         Mathf.Sin(t * 1800f * Mathf.PI * 2f) * Mathf.Exp(-t * 80f) * 0.5f);

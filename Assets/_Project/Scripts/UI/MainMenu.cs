@@ -61,12 +61,75 @@ public class MainMenu : MonoBehaviour
                      (showModeSelect ? "/mode" : "") + (showPauseHowTo ? "/phow" : "");
         if (now != screen) { screen = now; openedAt = Time.unscaledTime; }
 
+        if (!introDone && GameState.Current == GameState.State.Menu)
+        {
+            DrawIntro();
+            return;
+        }
+
         switch (GameState.Current)
         {
             case GameState.State.Menu: DrawStartMenu(); break;
             case GameState.State.Paused: DrawPauseMenu(); break;
             case GameState.State.Busted: if (!KnockoutMode.Active) DrawBusted(); break; // Knockout has its own result screen
         }
+    }
+
+    // ------------------------------------------------------------------ intro screen
+    // Shown once when the game starts (not after Retry / Main Menu): a black screen where neon lines
+    // sweep in, the title appears with a glow, then the credits and "PRESS ANY KEY". Ends by itself
+    // after a few seconds, or straight away on any key or click, with a fade into the start menu.
+
+    private static bool introDone;
+    private float introStart = -1f, introEndAt = -1f;
+    private const float IntroLength = 5.5f;
+
+    private void DrawIntro()
+    {
+        float s = NeonUI.Scale, W = Screen.width, H = Screen.height;
+        if (introStart < 0f) introStart = Time.unscaledTime;
+        float t = Time.unscaledTime - introStart;
+
+        // Skip on any key or click, or end by itself; then fade out over 0.5 s.
+        Event e = Event.current;
+        if (introEndAt < 0f && (t > IntroLength || (t > 0.4f && (e.type == EventType.KeyDown || e.type == EventType.MouseDown))))
+            introEndAt = Time.unscaledTime;
+        float fadeOut = introEndAt < 0f ? 0f : Mathf.Clamp01((Time.unscaledTime - introEndAt) / 0.5f);
+        if (fadeOut >= 1f)
+        {
+            introDone = true;
+            openedAt = Time.unscaledTime; // the start menu then animates in
+            return;
+        }
+        float a = 1f - fadeOut;
+
+        // Black background (the city fades in behind it as the intro ends).
+        NeonUI.Fill(new Rect(0, 0, W, H), new Color(0.01f, 0f, 0.03f, a));
+
+        // Two neon lines sweep across from opposite sides and meet in the middle.
+        float sweep = NeonUI.Ease(t / 0.9f);
+        float lineY = H * 0.5f - 90 * s;
+        NeonUI.Fill(new Rect(0, lineY, W * 0.5f * sweep, 3 * s), NeonUI.WithA(NeonUI.Pink, a));
+        NeonUI.Fill(new Rect(W - W * 0.5f * sweep, lineY + 180 * s, W * 0.5f * sweep, 3 * s), NeonUI.WithA(NeonUI.Cyan, a));
+
+        // Title: shrinks into place with a pulsing glow behind it.
+        float titleIn = NeonUI.Appear(t, 0.6f, 0.6f);
+        if (titleIn > 0f)
+        {
+            float glow = 0.25f + 0.15f * Mathf.Sin(Time.unscaledTime * 3f);
+            NeonUI.Fill(new Rect(W * 0.15f, H * 0.5f - 70 * s, W * 0.7f, 140 * s), new Color(1f, 0.3f, 0.8f, glow * titleIn * a * 0.35f));
+            float size = Mathf.Min(130f, W / s / 8.5f);
+            NeonUI.Title(new Rect(0, H * 0.5f - 75 * s, W, 150 * s), "MIDNIGHT PURSUIT", NeonUI.WithA(Color.white, a), titleIn, size);
+        }
+
+        // Credits, one line after the other.
+        float c1 = NeonUI.Appear(t, 1.5f, 0.5f) * a, c2 = NeonUI.Appear(t, 2.0f, 0.5f) * a;
+        NeonUI.Outlined(new Rect(0, H * 0.5f + 100 * s, W, 34 * s), "A COMPUTER GRAPHICS PROJECT", NeonUI.Head(24), NeonUI.WithA(NeonUI.Cyan, c1), 1.5f);
+        NeonUI.Outlined(new Rect(0, H * 0.5f + 136 * s, W, 34 * s), "MALAK  -  HABIBA  -  CHANTAL  -  ADHAM", NeonUI.Head(22), NeonUI.WithA(NeonUI.Muted, c2), 1.5f);
+
+        // "Press any key", pulsing.
+        float press = NeonUI.Appear(t, 2.8f, 0.5f) * a * (0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 4f));
+        NeonUI.Outlined(new Rect(0, H - 90 * s, W, 34 * s), "PRESS ANY KEY", NeonUI.Head(24), NeonUI.WithA(NeonUI.Yellow, press), 1.5f);
     }
 
     // ------------------------------------------------------------------ start menu

@@ -5,7 +5,7 @@ using UnityEngine;
 /// with a white stripe, a tail boom and fin, landing skids, two spinning rotors and flashing
 /// red/blue/white lights. It flies about 28 m up, ahead of the player and off to one side (in view), smoothly follows the
 /// car and points a SEARCHLIGHT at it: a real spot light (it lights up the car and the road) plus a
-/// see-through light cone mesh so the beam itself is visible in the night air, and a low rotor hum.
+/// see-through light cone mesh so the beam itself is visible in the night air, and a rotor chop sound.
 /// Created by WantedSystem.
 /// </summary>
 public class PoliceHelicopter : MonoBehaviour
@@ -121,9 +121,9 @@ public class PoliceHelicopter : MonoBehaviour
         mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
         hum = gameObject.AddComponent<AudioSource>();
-        hum.clip = ProcAudio.Engine;
+        hum.clip = ProcAudio.Rotor;
         hum.loop = true;
-        hum.pitch = 0.32f;          // the engine sound, slowed right down, makes a heavy rotor drone
+        hum.pitch = 1f;             // generated rotor chop (ProcAudio.Rotor)
         hum.spatialBlend = 1f;
         hum.minDistance = 20f;
         hum.maxDistance = 200f;
@@ -205,6 +205,6 @@ public class PoliceHelicopter : MonoBehaviour
         blue.intensity = phase ? 0f : 7f;
         strobe.intensity = Mathf.Repeat(Time.time, 1.2f) < 0.08f ? 6f : 0f;
 
-        hum.volume = playing ? 0.35f * GameSettings.Effects : 0f;
+        hum.volume = playing ? 0.9f * GameSettings.Effects : 0f;
     }
 }
