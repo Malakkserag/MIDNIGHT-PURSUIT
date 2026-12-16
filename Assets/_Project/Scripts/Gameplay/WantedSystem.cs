@@ -47,7 +47,7 @@ public class WantedSystem : MonoBehaviour
             traffic.AddRange(FindObjectsByType<TrafficCar>(FindObjectsSortMode.None));
             if (player == null)
                 foreach (SimpleCarController c in FindObjectsByType<SimpleCarController>(FindObjectsSortMode.None))
-                    if (c.GetComponent<PoliceChaseAI>() == null && c.GetComponent<TrafficCar>() == null && c.GetComponent<KnockoutAI>() == null && c.GetComponent<RaceRival>() == null) player = c;
+                    if (c.GetComponent<PoliceChaseAI>() == null && c.GetComponent<TrafficCar>() == null && c.GetComponent<KnockoutAI>() == null && c.GetComponent<RaceRival>() == null && c.GetComponent<FleeingCar>() == null) player = c;
         }
         if (!GameState.IsPlaying) return;
 

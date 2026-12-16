@@ -603,6 +603,23 @@ The preview below shows the sky the way the game camera sees it, including the g
 
 ![HDRI attempt: paler, with artefacts](Screenshots/82_hdri_attempt.png)
 
+### 6.21 Police mode (by Adham) joins the game
+
+Adham built the fourth mode, **"You are the Police"**: the roles of the Chase are reversed, the player drives a police car with a siren and has to arrest the cars running away before the 3-minute timer runs out.
+
+**How it works (Adham's scripts in `GameModes/Police`):**
+- **`FleeingCar`** – the AI of the car running away. It looks at where the police car is and picks the road that leads away from it, and drives with the same `SimpleCarController` as every other car (the AI "presses the keys").
+- **`ArrestMeter`** – the reverse of the Chase's BUSTING meter. It fills fast while the police car touches or rams the fleeing car, slowly while it stays close, and drains when the car gets away. It measures the real gap between the two car bodies with `Collider.ClosestPoint` (the same method as `PoliceChaseAI`). When it is full the car is **ARRESTED!**.
+- **`FleeingCarSpawner`** – one fleeing car at a time, from spawn points 50–250 m away from the player, so a new car never appears on top of you.
+- **`PoliceModeManager`** – the round timer, the score (best score saved with `PlayerPrefs`), the arrow around the police car that points at the fleeing car, the end screen, and the cyan TIME pickup (+5 s).
+- **`PoliceSiren` / `PoliceSirenSound` / `PoliceMusic`** – the flashing siren lights, the siren sound and the background music.
+
+**Joining it to the game.** We merged Adham's branch into a feature branch first; his work touched no file of ours, so there were no conflicts. Then, like the Race:
+- His scene became **`Mode_Police`** and was added to Build Settings, so the mode select unlocks it automatically and loads it. "Main Menu" on the end screen goes back to the city.
+- The mode now adds our shared look: Blender cars (`CarSkins`; the player's car gets the **police** body because it has the siren), the neon city, brightness, car reflections, driving effects, camera shake, speed lines and the OpenGL minimap.
+- `FleeingCar` is not treated as the player by the scripts that look for the player (skins, wanted system, minimap, speed lines).
+- His HUD and end screen were redrawn with **`NeonUI`**: a neon card for the time / cars caught / speed, an ARREST bar that turns from cyan to pink (and glows when it is almost full), a big "ARRESTED!" title, and a results screen with the same backdrop and buttons as the Race and the Knockout.
+
 ---
 
 ## 7. Code structure

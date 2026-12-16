@@ -63,11 +63,12 @@ public class CarSkins : MonoBehaviour
         var s = new Skinned { car = car };
         skinned[car.GetInstanceID()] = s;
 
-        bool police = car.GetComponent<PoliceChaseAI>() != null;
+        // Police look: the chasing AI, or the player's own police car in Police mode (PoliceSiren).
+        bool police = car.GetComponent<PoliceChaseAI>() != null || car.GetComponent<PoliceSiren>() != null;
         // (Not PlayerControlled: the Knockout switches it off during the countdown.)
-        bool player = !police && car.GetComponent<TrafficCar>() == null && car.GetComponent<KnockoutAI>() == null && car.GetComponent<RaceRival>() == null;
-        string style = player ? PlayerStyle : police ? PoliceStyle : OtherStyles[Random.Range(0, OtherStyles.Length)];
-        Color paint = player ? playerPaint : police ? policePaint : PaintFor(car);
+        bool player = car.GetComponent<PoliceChaseAI>() == null && car.GetComponent<TrafficCar>() == null && car.GetComponent<KnockoutAI>() == null && car.GetComponent<RaceRival>() == null && car.GetComponent<FleeingCar>() == null;
+        string style = police ? PoliceStyle : player ? PlayerStyle : OtherStyles[Random.Range(0, OtherStyles.Length)];
+        Color paint = police ? policePaint : player ? playerPaint : PaintFor(car);
 
         GameObject prefab = LoadStyle(style);
         if (prefab == null) return;

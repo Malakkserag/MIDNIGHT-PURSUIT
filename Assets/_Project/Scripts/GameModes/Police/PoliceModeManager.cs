@@ -32,7 +32,7 @@ public class PoliceModeManager : MonoBehaviour
     [Tooltip("Found automatically if left empty.")]
     [SerializeField] private FleeingCarSpawner spawner;
     [Tooltip("Scene loaded by the Main Menu button. Empty = logs a warning (filled in when the mode is merged).")]
-    [SerializeField] private string mainMenuScene = "";
+    [SerializeField] private string mainMenuScene = GameModes.CityScene;
     [Tooltip("Seconds added to the round by the cyan TIME pickup.")]
     [SerializeField] private float timePickupSeconds = 5f;
 
@@ -46,7 +46,7 @@ public class PoliceModeManager : MonoBehaviour
     [SerializeField] private float arrowRadius = 90f;
     [Tooltip("Hide the arrow when the fleeing car is closer than this (m).")]
     [SerializeField] private float hideArrowDistance = 15f;
-    [SerializeField] private Color arrowColor = new Color(1f, 0.25f, 0.2f);
+    [SerializeField] private Color arrowColor = new Color(1f, 0.3f, 0.8f); // NeonUI.Pink
 
     public float TimeLeft { get; private set; }
     public bool RoundOver { get; private set; }
@@ -59,8 +59,8 @@ public class PoliceModeManager : MonoBehaviour
     private float arrestedAt = -100f;
     private int finalCaught;
     private bool newBest;
+    private float endedAt;
 
-    private GUIStyle textStyle, bigStyle, titleStyle;
 
     private void Awake()
     {
@@ -70,7 +70,16 @@ public class PoliceModeManager : MonoBehaviour
         TimeLeft = roundSeconds;
 
         if (addAudio && FindAnyObjectByType<AudioManager>() == null) gameObject.AddComponent<AudioManager>();
-        if (addMinimap && FindAnyObjectByType<Minimap>() == null) gameObject.AddComponent<Minimap>();
+        if (addMinimap && FindAnyObjectByType<GLMinimap>() == null) gameObject.AddComponent<GLMinimap>(); // our OpenGL minimap
+        // The game's shared look (same as the Chase and the Race): our Blender cars, the neon city with
+        // wet roads, brightness + post-processing, glossy reflections, driving effects and speed lines.
+        if (FindAnyObjectByType<SceneBrightness>() == null) gameObject.AddComponent<SceneBrightness>();
+        if (FindAnyObjectByType<CarSkins>() == null) gameObject.AddComponent<CarSkins>();
+        if (FindAnyObjectByType<CarShine>() == null) gameObject.AddComponent<CarShine>();
+        if (FindAnyObjectByType<CityAtmosphere>() == null) gameObject.AddComponent<CityAtmosphere>();
+        if (FindAnyObjectByType<CarEffects>() == null) gameObject.AddComponent<CarEffects>();
+        if (FindAnyObjectByType<CameraShake>() == null) gameObject.AddComponent<CameraShake>();
+        if (FindAnyObjectByType<SpeedLines>() == null) gameObject.AddComponent<SpeedLines>();
         if (addTraffic && FindAnyObjectByType<TrafficManager>() == null) gameObject.AddComponent<TrafficManager>();
 
         arrowTex = MakeArrowTexture();
@@ -88,6 +97,7 @@ public class PoliceModeManager : MonoBehaviour
             r.enabled = false;
         }
         foreach (PoliceSpawner p in FindObjectsByType<PoliceSpawner>(FindObjectsSortMode.None)) p.enabled = false;
+        foreach (Minimap m in FindObjectsByType<Minimap>(FindObjectsSortMode.None)) m.enabled = false; // GLMinimap replaces it
 
         if (!RoundOver) GameState.StartGame();
     }
@@ -144,6 +154,7 @@ public class PoliceModeManager : MonoBehaviour
     private void EndRound()
     {
         RoundOver = true;
+        endedAt = Time.unscaledTime;
         TimeLeft = 0f;
         finalCaught = CarsCaught;
         newBest = PoliceScore.Submit(finalCaught);
@@ -154,36 +165,36 @@ public class PoliceModeManager : MonoBehaviour
 
     private void OnGUI()
     {
-        MakeStyles();
+        if (GameState.Current == GameState.State.Paused) return;
         if (RoundOver) { DrawEndScreen(); return; }
+        float sc = NeonUI.Scale;
 
-        // Top-left: time, cars caught, speed.
+        // Top-left neon card: time, cars caught, speed.
         int secs = Mathf.CeilToInt(TimeLeft);
-        GUI.Box(new Rect(10f, 10f, 220f, 96f), GUIContent.none);
-        textStyle.normal.textColor = TimeLeft <= 10f ? Color.red : Color.white;
-        GUI.Label(new Rect(20f, 14f, 200f, 30f), $"TIME  {secs / 60}:{secs % 60:00}", textStyle);
-        textStyle.normal.textColor = Color.white;
-        GUI.Label(new Rect(20f, 42f, 200f, 30f), $"CAUGHT  {CarsCaught}", textStyle);
+        Rect card = new Rect(20 * sc, 20 * sc, 280 * sc, 150 * sc);
+        NeonUI.Card(card, NeonUI.Cyan);
+        Color timeCol = TimeLeft <= 10f ? NeonUI.Red : Color.white;
+        NeonUI.Outlined(new Rect(card.x + 18 * sc, card.y + 14 * sc, 250 * sc, 40 * sc), $"TIME  {secs / 60}:{secs % 60:00}", NeonUI.Head(32, TextAnchor.MiddleLeft), timeCol);
+        NeonUI.Outlined(new Rect(card.x + 18 * sc, card.y + 58 * sc, 250 * sc, 36 * sc), $"CAUGHT  {CarsCaught}", NeonUI.Head(28, TextAnchor.MiddleLeft), NeonUI.Yellow);
         float kmh = playerCar != null ? Mathf.Abs(playerCar.ForwardSpeed) * 3.6f : 0f;
-        GUI.Label(new Rect(20f, 70f, 200f, 30f), $"{kmh:0} km/h", textStyle);
+        NeonUI.Outlined(new Rect(card.x + 18 * sc, card.y + 100 * sc, 250 * sc, 34 * sc), $"{kmh:0} KM/H", NeonUI.Head(24, TextAnchor.MiddleLeft), NeonUI.Cyan);
 
         FleeingCar car = spawner != null ? spawner.CurrentCar : null;
 
-        // Bottom-centre: ARREST bar.
+        // Bottom-centre: ARREST bar (cyan -> pink as it fills).
         ArrestMeter meter = car != null ? car.GetComponent<ArrestMeter>() : null;
         float progress = meter != null ? meter.Progress : 0f;
-        const float w = 360f, h = 26f;
-        Rect back = new Rect((Screen.width - w) / 2f, Screen.height - 60f, w, h);
-        GUI.Box(back, GUIContent.none);
-        Color old = GUI.color;
-        GUI.color = Color.Lerp(new Color(0.2f, 0.6f, 1f), Color.cyan, progress);
-        GUI.DrawTexture(new Rect(back.x + 2f, back.y + 2f, (w - 4f) * progress, h - 4f), Texture2D.whiteTexture);
-        GUI.color = old;
-        GUI.Label(new Rect(back.x + 10f, back.y - 1f, w, h + 4f), "ARREST", textStyle);
+        float w = 420f * sc, h = 30f * sc;
+        Rect back = new Rect((Screen.width - w) / 2f, Screen.height - 80f * sc, w, h);
+        if (progress > 0.6f) NeonUI.Glow(back, NeonUI.Pink);
+        NeonUI.Fill(back, NeonUI.CardFill);
+        NeonUI.Fill(new Rect(back.x + 3 * sc, back.y + 3 * sc, (w - 6 * sc) * progress, h - 6 * sc), Color.Lerp(NeonUI.Cyan, NeonUI.Pink, progress));
+        NeonUI.Outlined(new Rect(back.x, back.y - 34 * sc, w, 30 * sc), "ARREST", NeonUI.Head(24), Color.white);
 
         // ARRESTED! message.
-        if (Time.time - arrestedAt < 2.5f)
-            GUI.Label(new Rect(0f, Screen.height * 0.28f, Screen.width, 80f), "ARRESTED!", bigStyle);
+        float since = Time.time - arrestedAt;
+        if (since < 2.5f)
+            NeonUI.Title(new Rect(0f, Screen.height * 0.24f, Screen.width, 150 * sc), "ARRESTED!", NeonUI.Green, NeonUI.Ease(since / 0.4f), 110f);
 
         // Arrow around the police car pointing at the fleeing car.
         if (car != null && !car.IsArrested) DrawArrow(car.transform);
@@ -219,52 +230,40 @@ public class PoliceModeManager : MonoBehaviour
         GUI.matrix = oldMatrix;
         GUI.color = oldColor;
 
-        GUI.Label(new Rect(pos.x - 40f, pos.y + 18f, 80f, 24f), $"{dist:0} m", textStyle);
+        NeonUI.Outlined(new Rect(pos.x - 50f, pos.y + 18f, 100f, 26f), $"{dist:0} M", NeonUI.Head(20), NeonUI.Pink);
     }
 
     private void DrawEndScreen()
     {
-        const float w = 420f, h = 300f;
-        Rect box = new Rect((Screen.width - w) / 2f, (Screen.height - h) / 2f, w, h);
-        GUI.Box(box, GUIContent.none);
-        GUI.Box(box, GUIContent.none); // twice = darker
+        // Same look as the Race / Knockout results: gradient backdrop, big title, neon card, buttons.
+        float t = Time.unscaledTime - endedAt, sc = NeonUI.Scale, W = Screen.width, H = Screen.height;
+        NeonUI.Backdrop(NeonUI.Appear(t, 0f, 0.4f));
+        NeonUI.Title(new Rect(0, H * 0.12f, W, 130 * sc), "TIME'S UP!", NeonUI.Cyan, NeonUI.Appear(t, 0.05f, 0.45f), 96f);
+        NeonUI.Outlined(new Rect(0, H * 0.12f + 124 * sc, W, 34 * sc), "YOU ARE THE POLICE  -  RESULTS", NeonUI.Head(24),
+            NeonUI.WithA(NeonUI.Muted, NeonUI.Appear(t, 0.2f)), 1.5f);
 
-        GUI.Label(new Rect(box.x, box.y + 20f, w, 50f), "TIME'S UP!", titleStyle);
-        GUIStyle centred = new GUIStyle(textStyle) { alignment = TextAnchor.MiddleCenter };
-        GUI.Label(new Rect(box.x, box.y + 85f, w, 30f), $"Cars caught: {finalCaught}", centred);
-        GUI.Label(new Rect(box.x, box.y + 118f, w, 30f), $"Best: {PoliceScore.Best}", centred);
+        float a = NeonUI.Appear(t, 0.3f, 0.35f);
+        Rect card = new Rect((W - 460 * sc) / 2f, H * 0.38f, 460 * sc, 200 * sc);
+        if (newBest) NeonUI.Glow(card, NeonUI.Yellow, a);
+        NeonUI.Card(card, NeonUI.Pink, a);
+        NeonUI.Outlined(new Rect(card.x, card.y + 24 * sc, card.width, 60 * sc), $"CARS CAUGHT  {finalCaught}", NeonUI.Head(44), NeonUI.WithA(NeonUI.Yellow, a), 3f);
+        NeonUI.Outlined(new Rect(card.x, card.y + 92 * sc, card.width, 36 * sc), $"BEST  {PoliceScore.Best}", NeonUI.Head(28), NeonUI.WithA(Color.white, a));
         if (newBest)
-        {
-            centred.normal.textColor = Color.yellow;
-            GUI.Label(new Rect(box.x, box.y + 151f, w, 30f), "NEW RECORD!", centred);
-        }
+            NeonUI.Outlined(new Rect(card.x, card.y + 138 * sc, card.width, 36 * sc), "NEW RECORD!", NeonUI.Head(28), NeonUI.WithA(NeonUI.Green, a));
 
-        if (GUI.Button(new Rect(box.x + 40f, box.y + h - 80f, 150f, 50f), "Restart"))
+        float bw = 220 * sc, bh = 64 * sc, by = card.yMax + 50 * sc;
+        if (NeonUI.Button(new Rect(W / 2f - bw - 15 * sc, by, bw, bh), "RESTART", true, NeonUI.Appear(t, 0.5f)))
             GameState.Retry();
-
-        if (GUI.Button(new Rect(box.x + w - 190f, box.y + h - 80f, 150f, 50f), "Main Menu"))
+        if (NeonUI.Button(new Rect(W / 2f + 15 * sc, by, bw, bh), "MAIN MENU", false, NeonUI.Appear(t, 0.6f)))
         {
             if (string.IsNullOrEmpty(mainMenuScene))
-            {
                 Debug.LogWarning("PoliceModeManager: set 'Main Menu Scene' in the Inspector.", this);
-            }
             else
             {
                 Time.timeScale = 1f;
                 SceneManager.LoadScene(mainMenuScene);
             }
         }
-    }
-
-    private void MakeStyles()
-    {
-        if (textStyle != null) return;
-        textStyle = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold };
-        textStyle.normal.textColor = Color.white;
-        bigStyle = new GUIStyle(GUI.skin.label) { fontSize = 56, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-        bigStyle.normal.textColor = Color.cyan;
-        titleStyle = new GUIStyle(bigStyle) { fontSize = 40 };
-        titleStyle.normal.textColor = Color.white;
     }
 
     /// <summary>A white triangle pointing up, drawn in code (no image asset needed).</summary>

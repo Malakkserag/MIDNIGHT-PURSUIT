@@ -109,7 +109,8 @@ public class ArrestMeter : MonoBehaviour
     // ---------- Temporary test display (PoliceModeHUD replaces this in Step 7) ----------
     private void OnGUI()
     {
-        if (!showDebugBar) return;
+        // PoliceModeManager draws the neon ARREST bar, so this test bar only shows without it.
+        if (!showDebugBar || FindAnyObjectByType<PoliceModeManager>() != null) return;
         const float w = 300f, h = 22f;
         Rect back = new Rect((Screen.width - w) / 2f, 20f, w, h);
         GUI.Box(back, GUIContent.none);
