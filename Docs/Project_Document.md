@@ -635,7 +635,14 @@ Adham built the fourth mode, **"You are the Police"**: the roles of the Chase ar
 **Third play test.**
 - The round is now **1 minute** (3 minutes was too long for 4 cars).
 - The corner card was redrawn: **"WANTED CARS"** with four boxes that turn green one by one as you arrest them ("2 / 4"), and **"EXTRA CAUGHT: 0"** under it for the cars caught after the target. The number of cars still running moved under the minimap ("6 CARS ON THE RUN"), next to the pink squares it counts.
-- **XP on the results screen:** 100 XP for each wanted car, **250 XP for each extra car**, and 200 XP mission bonus when the 4 wanted cars are caught. The lines slide in one by one and the **TOTAL** counts up.
+- The results screen shows the wanted cars, the extra cars, the total caught and the best score, in the same neon card style.
+
+
+### 6.22 XP for the Chase and the Knockout
+
+The Chase and the Knockout now give **XP** at the end of a run, shown on a green card next to the results. Each line slides in, the **TOTAL** counts up, and the XP is added to the player's **career XP** (saved with `PlayerPrefs`). Career XP gives a **level**: level 2 needs 1000 XP and every level after that needs 500 XP more ("LEVEL UP!" shows when a run crosses a level). One shared class, `XPReward`, builds the lines, saves the XP once and draws the card with `NeonUI`.
+- **Chase:** 10 XP per second escaped, +300 XP for a new record.
+- **Knockout:** 500 / 300 / 200 XP for 1st / 2nd / 3rd place (100 XP otherwise), +150 XP if the car is still on the platform at the end.
 
 ---
 

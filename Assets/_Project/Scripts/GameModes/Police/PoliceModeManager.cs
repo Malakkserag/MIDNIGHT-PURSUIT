@@ -37,10 +37,6 @@ public class PoliceModeManager : MonoBehaviour
     [SerializeField] private float timePickupSeconds = 5f;
     [Tooltip("Cars to arrest to complete the mission. Catching more after that still counts (bonus).")]
     [SerializeField] private int targetCars = 4;
-    [Header("XP")]
-    [SerializeField] private int xpPerWantedCar = 100;
-    [SerializeField] private int xpPerExtraCar = 250;
-    [SerializeField] private int xpMissionBonus = 200;
 
     [Header("Shared systems to add (RaceHUD used to add these)")]
     [SerializeField] private bool addAudio = true;
@@ -308,31 +304,29 @@ public class PoliceModeManager : MonoBehaviour
         NeonUI.Outlined(new Rect(0, H * 0.12f + 124 * sc, W, 34 * sc), "YOU ARE THE POLICE  -  RESULTS", NeonUI.Head(24),
             NeonUI.WithA(NeonUI.Muted, NeonUI.Appear(t, 0.2f)), 1.5f);
 
-        // XP breakdown: each line slides in one after the other, then the total.
+        // Results: wanted cars, extra cars, total, best.
         int wanted = Mathf.Min(finalCaught, targetCars), extra = Mathf.Max(0, finalCaught - targetCars);
-        int xpWanted = wanted * xpPerWantedCar, xpExtra = extra * xpPerExtraCar, xpMission = won ? xpMissionBonus : 0;
-        int xpTotal = xpWanted + xpExtra + xpMission;
-        Rect card = new Rect((W - 560 * sc) / 2f, H * 0.33f, 560 * sc, 300 * sc);
+        Rect card = new Rect((W - 520 * sc) / 2f, H * 0.34f, 520 * sc, 250 * sc);
         float a = NeonUI.Appear(t, 0.3f, 0.35f);
         if (newBest) NeonUI.Glow(card, NeonUI.Yellow, a);
         NeonUI.Card(card, won ? NeonUI.Green : NeonUI.Pink, a);
-        string[] labels = { $"WANTED CARS   {wanted} / {targetCars}", $"EXTRA CAUGHT   {extra}", won ? "MISSION BONUS" : "MISSION BONUS   (failed)" };
-        int[] xps = { xpWanted, xpExtra, xpMission };
-        for (int i = 0; i < 3; i++)
+        string[] labels = { "WANTED CARS", "EXTRA CAUGHT" };
+        string[] values = { $"{wanted} / {targetCars}", $"{extra}" };
+        Color[] colors = { won ? NeonUI.Green : NeonUI.Yellow, NeonUI.Cyan };
+        for (int i = 0; i < 2; i++)
         {
             float ai = NeonUI.Appear(t, 0.5f + i * 0.25f);
-            Rect row = new Rect(card.x + 30 * sc, card.y + (24 + i * 46) * sc, card.width - 60 * sc, 40 * sc);
-            NeonUI.Outlined(row, labels[i], NeonUI.Head(28, TextAnchor.MiddleLeft), NeonUI.WithA(Color.white, ai));
-            NeonUI.Outlined(row, $"+{xps[i]} XP", NeonUI.Head(28, TextAnchor.MiddleRight), NeonUI.WithA(i == 1 ? NeonUI.Cyan : NeonUI.Yellow, ai));
+            Rect row = new Rect(card.x + 30 * sc, card.y + (26 + i * 50) * sc, card.width - 60 * sc, 44 * sc);
+            NeonUI.Outlined(row, labels[i], NeonUI.Head(30, TextAnchor.MiddleLeft), NeonUI.WithA(Color.white, ai));
+            NeonUI.Outlined(row, values[i], NeonUI.Head(34, TextAnchor.MiddleRight), NeonUI.WithA(colors[i], ai), 2f);
         }
-        float at = NeonUI.Appear(t, 1.3f, 0.4f);
-        NeonUI.Fill(new Rect(card.x + 30 * sc, card.y + 168 * sc, card.width - 60 * sc, 2 * sc), NeonUI.WithA(NeonUI.Muted, at));
-        // The total counts up.
-        int shown = Mathf.RoundToInt(xpTotal * Mathf.Clamp01((t - 1.3f) / 0.8f));
-        NeonUI.Outlined(new Rect(card.x + 30 * sc, card.y + 178 * sc, card.width - 60 * sc, 60 * sc), "TOTAL", NeonUI.Head(40, TextAnchor.MiddleLeft), NeonUI.WithA(Color.white, at), 2f);
-        NeonUI.Outlined(new Rect(card.x + 30 * sc, card.y + 178 * sc, card.width - 60 * sc, 60 * sc), $"{shown} XP", NeonUI.Head(48, TextAnchor.MiddleRight), NeonUI.WithA(NeonUI.Green, at), 3f);
-        float ab = NeonUI.Appear(t, 1.6f);
-        NeonUI.Outlined(new Rect(card.x, card.y + 246 * sc, card.width, 36 * sc), newBest ? $"NEW RECORD!  BEST {PoliceScore.Best} CARS" : $"BEST  {PoliceScore.Best} CARS",
+        float at = NeonUI.Appear(t, 1.0f, 0.4f);
+        NeonUI.Fill(new Rect(card.x + 30 * sc, card.y + 130 * sc, card.width - 60 * sc, 2 * sc), NeonUI.WithA(NeonUI.Muted, at));
+        Rect tot = new Rect(card.x + 30 * sc, card.y + 140 * sc, card.width - 60 * sc, 56 * sc);
+        NeonUI.Outlined(tot, "CARS CAUGHT", NeonUI.Head(36, TextAnchor.MiddleLeft), NeonUI.WithA(Color.white, at), 2f);
+        NeonUI.Outlined(tot, $"{finalCaught}", NeonUI.Head(48, TextAnchor.MiddleRight), NeonUI.WithA(NeonUI.Yellow, at), 3f);
+        float ab = NeonUI.Appear(t, 1.3f);
+        NeonUI.Outlined(new Rect(card.x, card.y + 202 * sc, card.width, 36 * sc), newBest ? $"NEW RECORD!  BEST {PoliceScore.Best} CARS" : $"BEST  {PoliceScore.Best} CARS",
             NeonUI.Head(24), NeonUI.WithA(newBest ? NeonUI.Green : NeonUI.Muted, ab));
 
         float bw = 220 * sc, bh = 64 * sc, by = card.yMax + 40 * sc;

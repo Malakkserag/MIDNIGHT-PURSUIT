@@ -31,7 +31,13 @@ public class MainMenu : MonoBehaviour
         resultSaved = true;
         lastEscapeTime = escapeTime;
         newRecord = GameState.SubmitEscapeTime(escapeTime);
+        // XP: 10 per second escaped, +300 for a new record.
+        xp = new XPReward();
+        xp.Add($"ESCAPED {escapeTime:0.0}s", Mathf.RoundToInt(escapeTime * 10f), NeonUI.Cyan);
+        if (newRecord) xp.Add("NEW RECORD", 300, NeonUI.Gold);
+        xp.Award();
     }
+    private XPReward xp;
 
     private void Update()
     {
@@ -508,7 +514,9 @@ public class MainMenu : MonoBehaviour
         NeonUI.Title(new Rect(0, H * 0.08f, W, 130 * s), "BUSTED!", NeonUI.Red, NeonUI.Appear(Since, 0.1f, 0.45f), 120f);
 
         float ca = NeonUI.Appear(Since, 0.4f, 0.35f);
-        Rect card = new Rect(cx - 280 * s, H * 0.33f + (1f - ca) * 50 * s, 560 * s, 250 * s);
+        // The time card on the left, the XP card on its right.
+        Rect card = new Rect(cx - 500 * s, H * 0.33f + (1f - ca) * 50 * s, 560 * s, 250 * s);
+        if (xp != null) xp.DrawPanel(new Rect(card.xMax + 30 * s, H * 0.33f, 410 * s, Mathf.Max(250 * s, xp.Height)), Since, 0.6f);
         if (newRecord) NeonUI.Glow(card, NeonUI.Gold, ca);
         NeonUI.Card(card, newRecord ? NeonUI.Gold : NeonUI.Cyan, ca, NeonUI.Pink);
         NeonUI.Outlined(new Rect(card.x, card.y + 22 * s, card.width, 34 * s), "YOU ESCAPED FOR", NeonUI.Head(26), NeonUI.WithA(NeonUI.Muted, ca), 1.5f);

@@ -591,6 +591,12 @@ public class KnockoutMode : MonoBehaviour
             return b.outAt.CompareTo(a.outAt);
         });
         playerPlace = ranking.IndexOf(player) + 1;
+        // XP: by place (1st 500, 2nd 300, 3rd 200, others 100) and +150 for still being on the platform.
+        xp = new XPReward();
+        int[] placeXP = { 500, 300, 200 };
+        xp.Add($"{Ordinal(playerPlace)} PLACE", playerPlace <= 3 ? placeXP[playerPlace - 1] : 100, playerPlace == 1 ? Gold : Cyan);
+        if (player.alive) xp.Add("SURVIVED", 150, new Color(0.3f, 1f, 0.5f));
+        xp.Award();
         GameState.SetBusted(); // freezes the cars and the player's input; the result screen is drawn below
     }
 
@@ -660,6 +666,8 @@ public class KnockoutMode : MonoBehaviour
     private static readonly Color Cyan = new Color(0.15f, 0.9f, 1f);
     private static readonly Color Pink = new Color(1f, 0.3f, 0.8f);
 
+    private XPReward xp;
+
     private void DrawResult(float s)
     {
         BuildResultStyles(s);
@@ -722,6 +730,9 @@ public class KnockoutMode : MonoBehaviour
             Rect r = new Rect(cx - barW / 2f + (1f - appear) * 80 * s, by + (i - 3) * (barH + 8 * s), barW, barH);
             DrawBar(r, ranking[i], i, appear, s);
         }
+
+        // XP card on the right of the podium.
+        if (xp != null) xp.DrawPanel(new Rect(W - 440 * s, H * 0.24f, 410 * s, xp.Height), t, 1.0f);
 
         // Buttons.
         float btnIn = Ease((t - 1.3f) / 0.3f);
