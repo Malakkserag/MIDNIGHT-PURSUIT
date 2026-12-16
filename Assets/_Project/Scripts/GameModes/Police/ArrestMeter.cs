@@ -123,7 +123,7 @@ public class ArrestMeter : MonoBehaviour
         if (fleeing.IsArrested && Time.time - arrestedAt < 3f)
         {
             GUIStyle big = new GUIStyle(GUI.skin.label) { fontSize = 48, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            big.normal.textColor = Color.cyan;
+            big.normal.textColor = Color.cyan; big.hover.textColor = big.normal.textColor;
             GUI.Label(new Rect(0f, Screen.height * 0.3f, Screen.width, 80f), "ARRESTED!", big);
         }
     }

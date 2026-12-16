@@ -32,7 +32,7 @@ public class RaceDebugOverlay : MonoBehaviour
         if (style == null)
         {
             style = new GUIStyle(GUI.skin.label) { fontSize = 16, richText = true };
-            style.normal.textColor = Color.white;
+            style.normal.textColor = Color.white; style.hover.textColor = style.normal.textColor;
         }
 
         var racers = race.Racers;

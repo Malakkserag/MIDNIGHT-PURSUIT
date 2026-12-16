@@ -93,6 +93,7 @@ public class RaceHUD : MonoBehaviour
         if (GetComponent<CarEffects>() == null) gameObject.AddComponent<CarEffects>();   // smoke, skids, nitro flames, police glow
         if (GetComponent<CameraShake>() == null) gameObject.AddComponent<CameraShake>();
         if (GetComponent<SpeedLines>() == null) gameObject.AddComponent<SpeedLines>();
+        if (GetComponent<ModeCountdown>() == null) gameObject.AddComponent<ModeCountdown>(); // 3-2-1-GO! like the Race
         if (GetComponent<WantedSystem>() == null) gameObject.AddComponent<WantedSystem>(); // stars, harder police, helicopter, near misses
         if (GetComponent<CarSkins>() == null) gameObject.AddComponent<CarSkins>();
         menu = GetComponent<MainMenu>();
@@ -168,13 +169,13 @@ public class RaceHUD : MonoBehaviour
     private static void Outlined(Rect r, string text, GUIStyle style, Color color, float thick)
     {
         Color keep = style.normal.textColor;
-        style.normal.textColor = new Color(0f, 0f, 0f, 0.85f);
+        style.normal.textColor = new Color(0f, 0f, 0f, 0.85f); style.hover.textColor = style.normal.textColor;
         for (int dx = -1; dx <= 1; dx++)
             for (int dy = -1; dy <= 1; dy++)
                 if (dx != 0 || dy != 0) GUI.Label(new Rect(r.x + dx * thick, r.y + dy * thick, r.width, r.height), text, style);
-        style.normal.textColor = color;
+        style.normal.textColor = color; style.hover.textColor = style.normal.textColor;
         GUI.Label(r, text, style);
-        style.normal.textColor = keep;
+        style.normal.textColor = keep; style.hover.textColor = style.normal.textColor;
     }
 
     private void OnGUI()
@@ -184,9 +185,9 @@ public class RaceHUD : MonoBehaviour
             speedStyle = new GUIStyle(GUI.skin.label) { fontSize = 48, fontStyle = FontStyle.Bold, alignment = TextAnchor.LowerRight };
             labelStyle = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.UpperLeft };
             bigStyle = new GUIStyle(GUI.skin.label) { fontSize = 80, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            speedStyle.normal.textColor = Color.white;
-            labelStyle.normal.textColor = Color.white;
-            bigStyle.normal.textColor = new Color(1f, 0.2f, 0.2f);
+            speedStyle.normal.textColor = Color.white; speedStyle.hover.textColor = speedStyle.normal.textColor;
+            labelStyle.normal.textColor = Color.white; labelStyle.hover.textColor = labelStyle.normal.textColor;
+            bigStyle.normal.textColor = new Color(1f, 0.2f, 0.2f); bigStyle.hover.textColor = bigStyle.normal.textColor;
         }
 
         // The start menu has the screen to itself.
@@ -234,7 +235,7 @@ public class RaceHUD : MonoBehaviour
             if (buttonStyle == null)
             {
                 buttonStyle = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.UpperCenter };
-                buttonStyle.normal.textColor = new Color(1f, 1f, 1f, 0.85f);
+                buttonStyle.normal.textColor = new Color(1f, 1f, 1f, 0.85f); buttonStyle.hover.textColor = buttonStyle.normal.textColor;
             }
 
             // Clickable camera symbol (no button box), with the current view name underneath.

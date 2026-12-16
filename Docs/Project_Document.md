@@ -652,6 +652,14 @@ The Chase and the Knockout now give **XP** at the end of a run, shown on a green
 - **Chase:** 10 XP per second escaped, +300 XP for a new record.
 - **Knockout:** 500 / 300 / 200 XP for 1st / 2nd / 3rd place (100 XP otherwise), +150 XP if the car is still on the platform at the end.
 
+
+### 6.23 One countdown for every mode, a harder Chase, and menu fixes
+
+- **3 - 2 - 1 - GO! everywhere.** Chantal's Race countdown (big Impact numbers that punch in, red - red - yellow then a green GO!, a low beep on each number and a high beep on GO, both generated in code) is now a shared component, `ModeCountdown`. In the Chase and the Police mode it starts whenever a run starts (PLAY, Retry, or a scene loaded from the mode select) and **freezes the game** with `Time.timeScale = 0` until GO, so the police, the fleeing cars and the timers all wait. It runs on unscaled time, and the pause menu still works during it. The Knockout keeps its own countdown logic but now uses the same look and beeps.
+- **A harder Chase.** A new wanted star comes every **25 s** (it was 40 s), each star makes the police **8 %** faster (it was 6 %), and every star after the first brings **more police cars**: +1 at 2 and 3 stars, +2 at 4 and 5 stars ("+1 POLICE CAR" message).
+- **"Main Menu" from the pause menu** in the Race or Police scene used to reload that same scene, which started the mode again. It now loads the city scene, where the main menu is.
+- **Text turned into a white block under the mouse.** Unity's label style has its own *hover* text colour. Our outlined text draws the same label 8 times in black and once in colour, so under the mouse all 9 copies became white. Every style now uses the same colour for hover as for normal.
+
 ---
 
 ## 7. Code structure

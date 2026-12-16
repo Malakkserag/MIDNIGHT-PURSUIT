@@ -95,7 +95,7 @@ public static class NeonUI
         if (text == null) text = new GUIStyle(GUI.skin.label) { wordWrap = true, richText = true };
         text.fontSize = Mathf.RoundToInt(size * Scale);
         text.alignment = align;
-        text.normal.textColor = Color.white;
+        text.normal.textColor = Color.white; text.hover.textColor = text.normal.textColor;
         return text;
     }
 
@@ -103,11 +103,11 @@ public static class NeonUI
     public static void Outlined(Rect r, string s, GUIStyle style, Color color, float thick = 2f)
     {
         thick *= Scale;
-        style.normal.textColor = new Color(0f, 0f, 0f, 0.85f * color.a);
+        style.normal.textColor = new Color(0f, 0f, 0f, 0.85f * color.a); style.hover.textColor = style.normal.textColor;
         for (int dx = -1; dx <= 1; dx++)
             for (int dy = -1; dy <= 1; dy++)
                 if (dx != 0 || dy != 0) GUI.Label(new Rect(r.x + dx * thick, r.y + dy * thick, r.width, r.height), s, style);
-        style.normal.textColor = color;
+        style.normal.textColor = color; style.hover.textColor = style.normal.textColor;
         GUI.Label(r, s, style);
     }
 
@@ -145,7 +145,7 @@ public static class NeonUI
         st.hover.background = Solid(hover);
         st.active.background = Solid(hover * 0.85f);
         st.focused.background = st.normal.background;
-        st.normal.textColor = st.hover.textColor = st.active.textColor = st.focused.textColor = txt;
+        st.normal.textColor = st.hover.textColor = st.active.textColor = st.focused.textColor = txt; st.hover.textColor = st.normal.textColor;
         return st;
     }
 

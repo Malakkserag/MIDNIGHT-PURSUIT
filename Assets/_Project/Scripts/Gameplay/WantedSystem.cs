@@ -13,9 +13,9 @@ using UnityEngine;
 /// </summary>
 public class WantedSystem : MonoBehaviour
 {
-    [SerializeField] private float secondsPerStar = 40f;
+    [SerializeField] private float secondsPerStar = 25f;
     [SerializeField] private int maxStars = 5;
-    [SerializeField] private float speedPerStar = 0.06f;
+    [SerializeField] private float speedPerStar = 0.08f;
     [Header("Near miss")]
     [SerializeField] private float nearMissGap = 2.6f;   // metres between the car bodies' centres (side)
     [SerializeField] private float nearMissSpeed = 22f;  // m/s (~80 km/h)
@@ -59,10 +59,13 @@ public class WantedSystem : MonoBehaviour
             starFlash = Time.time;
             PickupSpawner.ShowToast(new string('*', stars) + "  WANTED LEVEL " + stars, new Color(1f, 0.78f, 0.2f));
             CameraShake.Add(0.2f);
-            if (stars == 3 || stars == 5)
+            // More police with every star after the first: +1 at 2 and 3 stars, +2 at 4 and 5 stars.
+            PoliceSpawner spawner = GetComponent<PoliceSpawner>();
+            if (spawner != null)
             {
-                PoliceSpawner spawner = GetComponent<PoliceSpawner>();
-                if (spawner != null) spawner.SpawnExtra();
+                int extra = stars >= 4 ? 2 : 1;
+                for (int i = 0; i < extra; i++) spawner.SpawnExtra();
+                PickupSpawner.ShowToast(extra == 1 ? "+1 POLICE CAR" : "+2 POLICE CARS", new Color(1f, 0.3f, 0.3f));
             }
             if (stars >= 2 && !heliSpawned)
             {

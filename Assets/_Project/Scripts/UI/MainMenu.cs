@@ -254,7 +254,7 @@ public class MainMenu : MonoBehaviour
             NeonUI.Outlined(new Rect(card.x + 10 * s, card.y + 24 * s, card.width - 20 * s, 80 * s), m.title.Replace("YOU ARE THE ", "YOU ARE THE\n"),
                 NeonUI.Head(34 * k), NeonUI.WithA(accent, a), 2f);
             GUIStyle body = NeonUI.Text(17 * k, TextAnchor.UpperCenter);
-            body.normal.textColor = NeonUI.WithA(new Color(0.85f, 0.88f, 1f), a);
+            body.normal.textColor = NeonUI.WithA(new Color(0.85f, 0.88f, 1f), a); body.hover.textColor = body.normal.textColor;
             GUI.Label(new Rect(card.x + 16 * s, card.y + 120 * s * k, card.width - 32 * s, 110 * s), m.description, body);
 
             string tag = available ? (hover ? ">  PLAY  <" : "PLAY") : "COMING SOON";
@@ -292,7 +292,7 @@ public class MainMenu : MonoBehaviour
         float y = panel.y + 74 * s, rowH = 36 * s, x = panel.x + 40 * s, w = panel.width - 80 * s;
         y = DrawKeyRows(x, y, w, rowH, a);
         GUIStyle body = NeonUI.Text(18);
-        body.normal.textColor = NeonUI.WithA(Color.white, a);
+        body.normal.textColor = NeonUI.WithA(Color.white, a); body.hover.textColor = body.normal.textColor;
         GUI.Label(new Rect(x, y + 10 * s, w, panel.yMax - y - 90 * s),
             "The police are hunting you. Every time they ram you the <b>BUSTING</b> bar fills up; when it's full, it's game over. " +
             "Grab pickups: <b>orange</b> = nitro, <b>green</b> = repair, <b>blue</b> = +5 s. Escape for as long as you can!", body);
@@ -316,7 +316,7 @@ public class MainMenu : MonoBehaviour
             if (i % 2 == 0) NeonUI.Fill(new Rect(x, ry, w, rowH), new Color(1f, 1f, 1f, 0.05f * ra));
             NeonUI.Outlined(new Rect(x + 14 * s, ry, w * 0.45f, rowH), Keys[i, 0], NeonUI.Head(20, TextAnchor.MiddleLeft), NeonUI.WithA(NeonUI.Cyan, ra), 1f);
             GUIStyle t = NeonUI.Text(19, TextAnchor.MiddleLeft);
-            t.normal.textColor = NeonUI.WithA(Color.white, ra);
+            t.normal.textColor = NeonUI.WithA(Color.white, ra); t.hover.textColor = t.normal.textColor;
             GUI.Label(new Rect(x + w * 0.47f, ry, w * 0.53f, rowH), Keys[i, 1], t);
         }
         return y + Keys.GetLength(0) * rowH;
@@ -363,7 +363,7 @@ public class MainMenu : MonoBehaviour
             // Sound ON/OFF as a clear, visible button (it used to be a small box with a large invisible
             // click area, which made it easy to mute the whole game by accident).
             GUIStyle t = NeonUI.Text(20, TextAnchor.MiddleLeft);
-            t.normal.textColor = NeonUI.WithA(Color.white, a);
+            t.normal.textColor = NeonUI.WithA(Color.white, a); t.hover.textColor = t.normal.textColor;
             GUI.Label(new Rect(x, y, w * 0.4f, row), "All sound", t);
             bool muted = GameSettings.Muted;
             Rect toggle = new Rect(x + w * 0.42f, y + row * 0.12f, 170 * s, row * 0.76f);
@@ -373,7 +373,7 @@ public class MainMenu : MonoBehaviour
         {
             GameSettings.Brightness = VolumeRow(ref y, x, w, row, "Brightness", GameSettings.Brightness, a);
             GUIStyle t = NeonUI.Text(18, TextAnchor.MiddleLeft);
-            t.normal.textColor = NeonUI.WithA(NeonUI.Muted, a);
+            t.normal.textColor = NeonUI.WithA(NeonUI.Muted, a); t.hover.textColor = t.normal.textColor;
             GUI.Label(new Rect(x, y, w, row), "Makes the game brighter or darker.", t);
             y += row;
             if (NeonUI.Button(new Rect(x, y + 8 * s, 200 * s, 50 * s), "RESET", false, a)) GameSettings.Brightness = 0.5f;
@@ -391,7 +391,7 @@ public class MainMenu : MonoBehaviour
     private float VolumeRow(ref float y, float x, float w, float row, string label, float value, float a)
     {
         GUIStyle t = NeonUI.Text(20, TextAnchor.MiddleLeft);
-        t.normal.textColor = NeonUI.WithA(Color.white, a);
+        t.normal.textColor = NeonUI.WithA(Color.white, a); t.hover.textColor = t.normal.textColor;
         GUI.Label(new Rect(x, y, w * 0.4f, row), label, t);
         float v = VolumeSlider(new Rect(x + w * 0.42f, y, w * 0.44f, row), value, a);
         NeonUI.Outlined(new Rect(x + w * 0.86f, y, w * 0.14f, row), $"{Mathf.RoundToInt(v * 100)}%", NeonUI.Head(22, TextAnchor.MiddleRight),

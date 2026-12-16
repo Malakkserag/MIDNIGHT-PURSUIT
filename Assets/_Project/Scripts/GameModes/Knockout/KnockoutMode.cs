@@ -89,7 +89,13 @@ public class KnockoutMode : MonoBehaviour
             phase = Phase.Fight;
             phaseTime = 0f;
             player.car.PlayerControlled = true;
-            Toast("GO!", new Color(0.25f, 0.9f, 1f));
+            goUntil = Time.time + 1f;          // the Race's green GO! (ModeCountdown look + beep)
+            ModeCountdown.Beep(true);
+        }
+        if (phase == Phase.Countdown)
+        {
+            int beepN = Mathf.CeilToInt(countdownTime - phaseTime);
+            if (beepN != lastBeep && beepN > 0) { ModeCountdown.Beep(false); lastBeep = beepN; }
         }
         if (phase == Phase.Fight && GameState.IsPlaying)
         {
@@ -602,6 +608,8 @@ public class KnockoutMode : MonoBehaviour
 
     // ---------------------------------------------------------------- HUD
 
+    private float goUntil = -1f;
+    private int lastBeep;
     private string toastText;
     private Color toastColor;
     private float toastUntil;
@@ -642,9 +650,14 @@ public class KnockoutMode : MonoBehaviour
 
         if (phase == Phase.Countdown)
         {
-            int n = Mathf.CeilToInt(countdownTime - phaseTime);
-            Outlined(new Rect(0, Screen.height * 0.3f, Screen.width, 160 * s), n.ToString(), big, new Color(1f, 0.82f, 0.05f), 5f * s);
-            Outlined(new Rect(0, Screen.height * 0.3f + 160 * s, Screen.width, 40 * s), "Push the others off the platform!", small, Color.white, 2f * s);
+            int n = Mathf.Max(1, Mathf.CeilToInt(countdownTime - phaseTime));
+            ModeCountdown.Draw(n.ToString(), 1f - Mathf.Repeat(countdownTime - phaseTime, 1f),
+                n == 1 ? new Color(1f, 0.82f, 0.05f) : new Color(1f, 0.25f, 0.2f));
+            Outlined(new Rect(0, Screen.height * 0.25f + 260 * s, Screen.width, 40 * s), "Push the others off the platform!", small, Color.white, 2f * s);
+        }
+        else if (Time.time < goUntil)
+        {
+            ModeCountdown.Draw("GO!", 1f - (goUntil - Time.time), new Color(0.2f, 1f, 0.35f));
         }
         else if (toastText != null && Time.time < toastUntil)
         {
@@ -830,7 +843,7 @@ public class KnockoutMode : MonoBehaviour
         st.normal.background = Solid(fill);
         st.hover.background = Solid(hover);
         st.active.background = Solid(hover * 0.85f);
-        st.normal.textColor = st.hover.textColor = st.active.textColor = text;
+        st.normal.textColor = st.hover.textColor = st.active.textColor = text; st.hover.textColor = st.normal.textColor;
         return st;
     }
 
@@ -865,11 +878,11 @@ public class KnockoutMode : MonoBehaviour
 
     private static void Outlined(Rect r, string text, GUIStyle style, Color color, float thick)
     {
-        style.normal.textColor = new Color(0f, 0f, 0f, 0.85f);
+        style.normal.textColor = new Color(0f, 0f, 0f, 0.85f); style.hover.textColor = style.normal.textColor;
         for (int dx = -1; dx <= 1; dx++)
             for (int dy = -1; dy <= 1; dy++)
                 if (dx != 0 || dy != 0) GUI.Label(new Rect(r.x + dx * thick, r.y + dy * thick, r.width, r.height), text, style);
-        style.normal.textColor = color;
+        style.normal.textColor = color; style.hover.textColor = style.normal.textColor;
         GUI.Label(r, text, style);
     }
 

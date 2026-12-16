@@ -80,6 +80,7 @@ public class PoliceModeManager : MonoBehaviour
 
         // The shared MainMenu gives Esc = pause menu (Resume / Options / Main Menu / Quit), like the other modes.
         if (FindAnyObjectByType<MainMenu>() == null) gameObject.AddComponent<MainMenu>();
+        if (FindAnyObjectByType<ModeCountdown>() == null) gameObject.AddComponent<ModeCountdown>(); // 3-2-1-GO! like the Race
         if (addAudio && FindAnyObjectByType<AudioManager>() == null) gameObject.AddComponent<AudioManager>();
         if (addMinimap && FindAnyObjectByType<GLMinimap>() == null) gameObject.AddComponent<GLMinimap>(); // our OpenGL minimap
         // The game's shared look (same as the Chase and the Race): our Blender cars, the neon city with
