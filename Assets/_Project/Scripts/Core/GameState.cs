@@ -63,6 +63,14 @@ public static class GameState
     public static void GoToMenu()
     {
         skipMenuOnNextLoad = false;
+        // The main menu lives in the city scene: from a mode's own scene (Race, Police) go back there.
+        if (SceneManager.GetActiveScene().name != GameModes.CityScene && Application.CanStreamedLevelBeLoaded(GameModes.CityScene))
+        {
+            Time.timeScale = 1f;
+            Current = State.Menu;
+            SceneManager.LoadScene(GameModes.CityScene);
+            return;
+        }
         ReloadScene();
     }
 

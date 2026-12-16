@@ -13,9 +13,9 @@ using UnityEngine;
 /// </summary>
 public class WantedSystem : MonoBehaviour
 {
-    [SerializeField] private float secondsPerStar = 40f;
+    [SerializeField] private float secondsPerStar = 25f;
     [SerializeField] private int maxStars = 5;
-    [SerializeField] private float speedPerStar = 0.06f;
+    [SerializeField] private float speedPerStar = 0.12f;
     [Header("Near miss")]
     [SerializeField] private float nearMissGap = 2.6f;   // metres between the car bodies' centres (side)
     [SerializeField] private float nearMissSpeed = 22f;  // m/s (~80 km/h)
@@ -47,7 +47,7 @@ public class WantedSystem : MonoBehaviour
             traffic.AddRange(FindObjectsByType<TrafficCar>(FindObjectsSortMode.None));
             if (player == null)
                 foreach (SimpleCarController c in FindObjectsByType<SimpleCarController>(FindObjectsSortMode.None))
-                    if (c.GetComponent<PoliceChaseAI>() == null && c.GetComponent<TrafficCar>() == null && c.GetComponent<KnockoutAI>() == null && c.GetComponent<RaceRival>() == null) player = c;
+                    if (c.GetComponent<PoliceChaseAI>() == null && c.GetComponent<TrafficCar>() == null && c.GetComponent<KnockoutAI>() == null && c.GetComponent<RaceRival>() == null && c.GetComponent<FleeingCar>() == null) player = c;
         }
         if (!GameState.IsPlaying) return;
 
@@ -59,19 +59,17 @@ public class WantedSystem : MonoBehaviour
             starFlash = Time.time;
             PickupSpawner.ShowToast(new string('*', stars) + "  WANTED LEVEL " + stars, new Color(1f, 0.78f, 0.2f));
             CameraShake.Add(0.2f);
-            if (stars == 3 || stars == 5)
-            {
-                PoliceSpawner spawner = GetComponent<PoliceSpawner>();
-                if (spawner != null) spawner.SpawnExtra();
-            }
-            if (stars >= 2 && !heliSpawned)
-            {
-                heliSpawned = true;
-                PoliceHelicopter.Spawn(player);
-                PickupSpawner.ShowToast("POLICE HELICOPTER!", new Color(1f, 0.3f, 0.3f));
-            }
+            // (Extra police cars now join on a timer: PoliceSpawner.AddPoliceOverTime.)
         }
         PoliceChaseAI.WantedSpeedMultiplier = 1f + speedPerStar * (stars - 1);
+
+        // The police helicopter joins after 15 s of escape time.
+        if (!heliSpawned && hud.EscapeTime >= 15f && player != null)
+        {
+            heliSpawned = true;
+            PoliceHelicopter.Spawn(player);
+            PickupSpawner.ShowToast("POLICE HELICOPTER!", new Color(1f, 0.3f, 0.3f));
+        }
 
         CheckNearMisses();
     }

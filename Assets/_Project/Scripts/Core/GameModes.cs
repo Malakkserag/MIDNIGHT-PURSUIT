@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public static class GameModes
 {
-    public enum Mode { Chase, Race, Police, Knockout }
+    public enum Mode { Chase, Knockout, Race, Police }
 
     public struct Info
     {
@@ -33,6 +33,12 @@ public static class GameModes
         },
         new Info
         {
+            mode = Mode.Knockout, title = "KNOCKOUT",
+            description = "Push the other cars off the\nplatform. Last car standing wins.",
+            scene = CityScene, color = new Color(1f, 0.3f, 0.8f), // runs in the city scene (KnockoutMode)
+        },
+        new Info
+        {
             mode = Mode.Race, title = "RACE",
             description = "3 - 2 - 1 - GO! Beat the other\ncars to the finish line.",
             scene = "Mode_Race", color = new Color(1f, 0.82f, 0.05f),
@@ -42,12 +48,6 @@ public static class GameModes
             mode = Mode.Police, title = "YOU ARE THE POLICE",
             description = "Turn on the siren and chase\ndown the cars running away.",
             scene = "Mode_Police", color = new Color(0.25f, 0.55f, 1f),
-        },
-        new Info
-        {
-            mode = Mode.Knockout, title = "KNOCKOUT",
-            description = "Push the other cars off the\nplatform. Last car standing wins.",
-            scene = CityScene, color = new Color(1f, 0.3f, 0.8f), // runs in the city scene (KnockoutMode)
         },
     };
 

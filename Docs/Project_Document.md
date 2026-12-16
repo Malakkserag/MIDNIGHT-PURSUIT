@@ -603,6 +603,113 @@ The preview below shows the sky the way the game camera sees it, including the g
 
 ![HDRI attempt: paler, with artefacts](Screenshots/82_hdri_attempt.png)
 
+### 6.21 Police mode (by Adham): the basic mode
+
+Adham built the fourth mode, **"You are the Police"**: the roles of the Chase are reversed, the player drives a police car with a siren and has to arrest the cars running away before the 3-minute timer runs out.
+
+**How it works (Adham's scripts in `GameModes/Police`):**
+- **`FleeingCar`** – the AI of the car running away. It looks at where the police car is and picks the road that leads away from it, and drives with the same `SimpleCarController` as every other car (the AI "presses the keys").
+- **`ArrestMeter`** – the reverse of the Chase's BUSTING meter. It fills fast while the police car touches or rams the fleeing car, slowly while it stays close, and drains when the car gets away. It measures the real gap between the two car bodies with `Collider.ClosestPoint` (the same method as `PoliceChaseAI`). When it is full the car is **ARRESTED!**.
+- **`FleeingCarSpawner`** – one fleeing car at a time, from spawn points 50–250 m away from the player, so a new car never appears on top of you.
+- **`PoliceModeManager`** – the round timer, the score (best score saved with `PlayerPrefs`), the arrow around the police car that points at the fleeing car, the end screen, and the cyan TIME pickup (+5 s).
+- **`PoliceSiren` / `PoliceSirenSound` / `PoliceMusic`** – the flashing siren lights, the siren sound and the background music.
+
+In this first version, one fleeing car drove at a time among the normal traffic, the round lasted 3 minutes, and the HUD was plain Unity GUI text.
+
+
+### 6.22 Police mode: integration and redesign (Malak)
+
+Everything below was added on top of the basic Police mode from 6.21: joining it to the game, the shared neon look, and the gameplay changes after each play test.
+
+**Joining it to the game.** The Police branch was merged into a feature branch first; it touched none of the existing files, so there were no conflicts. Then, like the Race:
+- The Police work scene became **`Mode_Police`** and was added to Build Settings, so the mode select unlocks it automatically and loads it. "Main Menu" on the end screen goes back to the city.
+- The mode now adds our shared look: Blender cars (`CarSkins`; the player's car gets the **police** body because it has the siren), the neon city, brightness, car reflections, driving effects, camera shake, speed lines and the OpenGL minimap.
+- `FleeingCar` is not treated as the player by the scripts that look for the player (skins, wanted system, minimap, speed lines).
+- The HUD and end screen were redrawn with **`NeonUI`**: a neon card for the time / cars caught / speed, an ARREST bar that turns from cyan to pink (and glows when it is almost full), a big "ARRESTED!" title, and a results screen with the same backdrop and buttons as the Race and the Knockout.
+
+**Changes after the first play test.** With one fleeing car among many traffic cars it was hard to tell which car to chase, so:
+- **Six cars to arrest** drive at the same time. When one is arrested a new one replaces it. The scene has only four spawn points, so the extra cars are placed on a free spot of the road **NavMesh** (`NavMesh.SamplePosition`) near a spawn point, never on top of another car or next to the player.
+- **No traffic and no wanted stars** in this mode: the only other cars on the road are the ones to arrest.
+- The cars to arrest are **pulsing pink squares on the GL minimap**, and stay on its rim when they are far away. The arrow and the ARREST bar follow the **nearest** one.
+- The **timer moved to the top centre** ("TIME LEFT", big neon digits, red and pulsing in the last 10 s), like the other modes. The corner card now shows CAUGHT, WANTED (cars still running) and the speed.
+
+**Second play test.**
+- New cars appeared close behind other cars, so the spawner now picks a **random triangle of the road NavMesh** (`NavMesh.CalculateTriangulation`) that is 60–250 m from the player and at least 60 m from every other car to arrest. The cars are spread over the whole city.
+- The ARREST meter now fills in **0.5 s** of contact (it was 3 s), so a good ram is enough.
+- The speedometer moved to the **bottom right** with the same neon look as the other modes.
+- **A target with bonus:** the mission is to arrest **4 cars** ("CAUGHT 2 / 4"). Reaching it shows "TARGET REACHED!", and the round goes on: every extra car counts as a **bonus** (+1, +2…). The results say **MISSION COMPLETE** or **MISSION FAILED**, and the best score counts all the cars.
+
+**Third play test.**
+- The round is now **1 minute** (3 minutes was too long for 4 cars).
+- The corner card was redrawn: **"WANTED CARS"** with four boxes that turn green one by one as you arrest them ("2 / 4"), and **"EXTRA CAUGHT: 0"** under it for the cars caught after the target. The number of cars still running was moved out of the card.
+- The results screen shows the wanted cars, the extra cars, the total caught and the best score, in the same neon card style.
+
+**Fourth play test.**
+- The police car was too slow to catch the cars, so in this mode its top speed is **~310 km/h** (the other modes use 180 km/h) with a stronger launch. `SimpleCarController.SetPlayerSpeed` changes it only for this mode.
+- **Back into the chase after an arrest:** 1.5 s after "ARRESTED!", the police car is moved **25 m behind the nearest car still running**, on the road NavMesh, facing it, with its speed reset. There is no long drive across the city between two arrests.
+- The "CARS ON THE RUN" line under the minimap was removed. The pink squares on the minimap are enough.
+- **Bug: the police car respawned inside a building.** The baked NavMesh also covers some building floors, so a NavMesh point is not always a road. Two fixes:
+  1. Each fleeing car leaves a **trail** (a point every 0.25 s once it has moved 2 m, the last ~15 s). The police car respawns on this trail, about 25 m behind the car, because the car really drove there.
+  2. A spot is only accepted if it is **open road**: a raycast straight up must hit nothing (no roof above), and `Physics.OverlapBox` the size of the car must touch nothing but cars. New cars to arrest are checked the same way, so they can't spawn inside buildings either. If no safe spot is found, the police car stays where it is.
+
+
+**Fifth play test.**
+- The 3-2-1-GO! in this mode is now started by `PoliceModeManager` itself, after the round is set up, so nothing in the scene start can reset or skip it.
+- The **camera view button** (bottom left, also the C key) was missing here, because it belonged to the Chase HUD that is switched off in this mode. It now appears in this mode too, with the same icon.
+
+**Sixth play test.**
+- **The 3-2-1-GO! was still wrong here.** The Police scene was made from a work scene that still holds the Chase HUD (`RaceHUD`). It was switched off in `Start`, but its `Awake` still ran first: it reset the game state to the menu and added the Chase's own systems (wanted stars, traffic, pickups and a second countdown). This fought with the Police mode's start. In the Police scene `RaceHUD` now does nothing at all.
+- **Never alone for long.** If no car to arrest is within 100 m and no ARREST meter is filling for **12 s** (5 s was too quick: the player had no time to learn the road), the police car is moved behind the nearest car still running. This uses the same trail and open-road check as after an arrest.
+
+**Harder.** The target is now **5 cars**, and the fleeing cars drive at up to ~170 km/h (they used to drive at ~145 km/h).
+
+### 6.23 XP for the Chase and the Knockout
+
+The Chase and the Knockout now give **XP** at the end of a run, shown on a green card next to the results. Each line slides in, the **TOTAL** counts up, and the XP is added to the player's **career XP**. Career XP is kept in memory only, so it **starts again at level 1 every time the game starts** (every Play in Unity). It is reset with `RuntimeInitializeOnLoadMethod`, which also works when Unity skips the domain reload. Career XP gives a **level**: level 2 needs 1000 XP and every level after that needs 500 XP more ("LEVEL UP!" shows when a run crosses a level). One shared class, `XPReward`, builds the lines, saves the XP once and draws the card with `NeonUI`.
+- **Chase:** 10 XP per second escaped, +300 XP for a new record.
+- **Knockout:** 500 / 300 / 200 XP for 1st / 2nd / 3rd place (100 XP otherwise), +150 XP if the car is still on the platform at the end.
+
+
+### 6.24 One countdown for every mode, a harder Chase, and menu fixes
+
+- **3 - 2 - 1 - GO! everywhere.** Chantal's Race countdown (big Impact numbers that punch in, red - red - yellow then a green GO!, a low beep on each number and a high beep on GO, both generated in code) is now a shared component, `ModeCountdown`. In the Chase and the Police mode it starts whenever a run starts (PLAY, Retry, or a scene loaded from the mode select) and **freezes the game** with `Time.timeScale = 0` until GO, so the police, the fleeing cars and the timers all wait. It runs on unscaled time, and the pause menu still works during it. The Knockout keeps its own countdown logic but now uses the same look and beeps.
+- **A harder Chase.** A new wanted star comes every **25 s** (it was 40 s), each star makes the police **8 %** faster (it was 6 %), and every star after the first brings **more police cars**: +1 at 2 and 3 stars, +2 at 4 and 5 stars ("+1 POLICE CAR" message).
+- **"Main Menu" from the pause menu** in the Race or Police scene used to reload that same scene, which started the mode again. It now loads the city scene, where the main menu is.
+- **The police drove in a line next to the player.** With the extra police cars they all matched the player's speed side by side and never hit. Now, when close, a police car gets 20 % more top speed to really catch up. There are two kinds of police, chosen per car: **rammers** aim straight at the player, and **cutters** aim far ahead of the player to get in front and block. A police car right beside the player **slams its wheel towards them** (side slam). Close range also starts at 45 m instead of 28 m.
+- **Nobody came near the player for the first 30 s.** Police cars could stay far away on a long road path, and the "respawn behind the player" only happened in strict cases. Now:
+  - There is a **pressure rule**: a police car more than 90 m away for 3 s is moved back behind the player, on the road. After 6 s it also accepts spots the camera can see.
+  - Catch-up speed starts at 20 m (up to 1.6× when far).
+  - The old 3 s start delay is gone (the countdown is the head start now).
+  - After a ram the police turn around faster (60 m range, 1.2 s cooldown), so they come back instead of "hit and run".
+- **The siren was heard for a second at the start and then never again.** The police were simply too far (the siren faded out at 150 m). Sirens now carry **400 m** and are partly 2D (`spatialBlend` 0.6), so the chase is always audible. `CarAudio` also restarts any engine or siren loop that has stopped.
+- **Police join over time, from anywhere.** The chase starts with **1 police car**, and **one more joins every 15 s** (up to 10), each with a "+1 POLICE CAR" message. This replaced the police that used to join with the wanted stars. The stars still make the police faster and bring the helicopter. New police cars don't appear right behind the player: each one is placed on a **random road 60–110 m away, in any direction** (ahead, a side street or behind). The spot must be on the road NavMesh, joined to the player by road, and open road (no roof, room for the car), and the car faces along the road towards the player. The first police car also starts like this at GO, so it comes out of a street instead of waiting behind the player.
+- **More pressure in long chases.** After a long run the police were still mostly behind the player. Now:
+  - A police car more than 60 m away for 2 s is brought back. **Cutters** come back **ahead** of the player, on the road the player is driving along, facing them like a roadblock. **Rammers** come back behind.
+  - Close up, the police get 35 % more top speed.
+  - The police brake less for corners (they slow down to 72 km/h at most, it was 50).
+  - Each wanted star makes them 12 % faster (it was 8 %).
+- **Bug: the police turned away when they saw the player.** Two of the changes above worked against each other:
+  - Cutters aimed far ahead of the player even when coming at them head-on (a roadblock), so they steered away from the player.
+  - The turn-around (brake, then a reverse 3-point turn) started as soon as the player was behind a police car within 60 m, so after every pass the police stopped and reversed.
+  Now cutters only aim ahead when driving the same way as the player (otherwise straight at them), and the turn-around only starts within 25 m (cooldown 2 s). Further away the police just follow the road path back to the player.
+- **The siren in the intro and the menu.** The siren was heard for a moment when Play was pressed and then went silent, because sirens were muted outside the game itself. They now also play in the intro and the menu, more softly (half volume), as part of the mood.
+- **Staying next to the police is no longer safe.** In our first presentation, the player could drive right beside the police and never get caught, because only real contact filled the BUSTED meter. Now a police car within 2.5 m of a slow player (under ~30 km/h) also fills it, at 60 % of the contact speed. The meter also drains more slowly between hits, so repeated rams add up.
+- **"POLICE IS COMING!!"** now only shows when police cars that were far away (80 m+) come close. It no longer shows at the start, where the police are lined up next to the player, and no message is drawn over the 3-2-1-GO!.
+- **The police still didn't chase hard: they rarely switched to ramming.** Ramming starts only when the police can "see" the player. That check was a raycast at 0.8 m height, so kerbs, low rails, hedges and road bumps counted as blocking the view. The police kept following the road path and braking for corners, even right next to the player. The check is now done at roof height (1.6 m) and ignores the ground. Ramming starts at 60 m with a clear view, and always under 15 m. The wall "whiskers" were raised to 1.2 m as well, so guard rails and kerbs no longer make the police steer away and brake.
+- **Police piled up on one spot, or appeared on pavements and inside buildings.** Several police cars far away could all respawn in the same physics step on the same road spot. They landed on top of each other and flew apart. Some spots were on pavements or building floors, because the NavMesh reaches a little past the road. Now:
+  - Only **one police car respawns at a time** (1.2 s apart), each at its own random distance (±8 m) and lane (±4 m).
+  - A spot is refused if another police car is within 15 m.
+  - Every respawn spot (and every fleeing car's spot in the Police mode) must be **real road**: a raycast down finds the mesh under the spot, the triangle it hit gives the sub-mesh, and its material must be asphalt. This is the same rule the NavMesh baker uses for roads (material name starts with "asphalt", not the "square" paving).
+- **Police that keep hitting.** Under 35 m a police car now aims straight at the player and its top speed is capped at the player's speed + 12 m/s, so it stays on the player instead of flying past after a hit. It hits and pushes again and again. If the player still gets behind it, it turns around within 40 m (cooldown 1.5 s) and comes back.
+- **Police "next to" the player but never reaching them.** On the minimap the police were right beside the player, but they were on the road **under the flyover** (or above it), so they could never reach the player. Distance was measured flat on the map, so they never counted as "far" and were never brought back. Now the height gap counts heavily: every metre above 2 m adds 15 m to the police's "reach distance". Police on another level are brought back onto the player's road, and they don't try to ram through a bridge.
+- **Pursuit assist.** Under 50 m an extra pull towards the player (12–28 m/s², stronger the closer it gets) is added on top of the car physics. Arcade racing games use the same trick, so the police really reach the player and hit them instead of trailing behind.
+- **Bug: the police were never brought back, so the player drove alone.** Every respawn spot had to pass many checks: on the NavMesh, same level, joined by road, out of view, open sky, room for the car, asphalt, no police nearby. On many roads (under lamp arms, on meshes whose materials could not be read) every try failed, so the respawn silently did nothing. Now there is a fallback that always works: the game records the **player's own trail** (a point every 0.3 s once the player has moved 3 m). If no other spot passes, the police car is put on a trail point 30–70 m behind the player, facing along the road. The road is right because the player just drove there. New police cars use the same fallback.
+- **F3 shows a police debug list:** each police car's distance, what it is doing ("Ramming player", "Following streets", "Back on the player's tail"...) and its BUSTED meter. With it we can see why a chase goes quiet.
+- **The helicopter** now joins after **15 s** of escape time (it used to come with the second wanted star).
+- **Calm traffic.** Traffic cars used to pick destinations in any direction, so they made U-turns, weaved and drove back the way they came. Now each picks a far destination (150–300 m) inside a narrow cone ahead (±25°, ±60° if nothing is found), and only takes a route whose first stretch goes the way it is already facing. Traffic drives straight along the road.
+- **Mode order.** The mode select now lists **Chase, Knockout, Race, You are the Police**, so the Knockout comes second.
+- **Text turned into a white block under the mouse.** Unity's label style has its own *hover* text colour. Our outlined text draws the same label 8 times in black and once in colour, so under the mouse all 9 copies became white. Every style now uses the same colour for hover as for normal.
+
 ---
 
 ## 7. Code structure

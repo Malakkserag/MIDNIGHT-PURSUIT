@@ -20,7 +20,7 @@ public class RaceHUD : MonoBehaviour
     private Texture2D cameraIcon;
 
     /// <summary>Draws a simple white camera symbol (body, viewfinder bump, lens ring) into a texture.</summary>
-    private static Texture2D BuildCameraIcon()
+    public static Texture2D BuildCameraIcon()
     {
         const int s = 64;
         var tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };
@@ -80,6 +80,10 @@ public class RaceHUD : MonoBehaviour
 
     private void Awake()
     {
+        // The Police scene still holds the Chase HUD from the work scene it was made from. Its Awake used to
+        // reset the game state and add the Chase's systems (wanted stars, traffic, a second countdown),
+        // which upset the Police mode's start and its 3-2-1-GO!. There, it does nothing at all.
+        if (FindAnyObjectByType<PoliceModeManager>() != null) { enabled = false; return; }
         GameState.OnSceneStart();
         if (GetComponent<GLMinimap>() == null) gameObject.AddComponent<GLMinimap>(); // OpenGL neon minimap (replaces radar + old minimap)
         if (GetComponent<AudioManager>() == null) gameObject.AddComponent<AudioManager>();
@@ -93,6 +97,7 @@ public class RaceHUD : MonoBehaviour
         if (GetComponent<CarEffects>() == null) gameObject.AddComponent<CarEffects>();   // smoke, skids, nitro flames, police glow
         if (GetComponent<CameraShake>() == null) gameObject.AddComponent<CameraShake>();
         if (GetComponent<SpeedLines>() == null) gameObject.AddComponent<SpeedLines>();
+        if (GetComponent<ModeCountdown>() == null) gameObject.AddComponent<ModeCountdown>(); // 3-2-1-GO! like the Race
         if (GetComponent<WantedSystem>() == null) gameObject.AddComponent<WantedSystem>(); // stars, harder police, helicopter, near misses
         if (GetComponent<CarSkins>() == null) gameObject.AddComponent<CarSkins>();
         menu = GetComponent<MainMenu>();
@@ -168,13 +173,13 @@ public class RaceHUD : MonoBehaviour
     private static void Outlined(Rect r, string text, GUIStyle style, Color color, float thick)
     {
         Color keep = style.normal.textColor;
-        style.normal.textColor = new Color(0f, 0f, 0f, 0.85f);
+        style.normal.textColor = new Color(0f, 0f, 0f, 0.85f); style.hover.textColor = style.normal.textColor;
         for (int dx = -1; dx <= 1; dx++)
             for (int dy = -1; dy <= 1; dy++)
                 if (dx != 0 || dy != 0) GUI.Label(new Rect(r.x + dx * thick, r.y + dy * thick, r.width, r.height), text, style);
-        style.normal.textColor = color;
+        style.normal.textColor = color; style.hover.textColor = style.normal.textColor;
         GUI.Label(r, text, style);
-        style.normal.textColor = keep;
+        style.normal.textColor = keep; style.hover.textColor = style.normal.textColor;
     }
 
     private void OnGUI()
@@ -184,9 +189,9 @@ public class RaceHUD : MonoBehaviour
             speedStyle = new GUIStyle(GUI.skin.label) { fontSize = 48, fontStyle = FontStyle.Bold, alignment = TextAnchor.LowerRight };
             labelStyle = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.UpperLeft };
             bigStyle = new GUIStyle(GUI.skin.label) { fontSize = 80, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            speedStyle.normal.textColor = Color.white;
-            labelStyle.normal.textColor = Color.white;
-            bigStyle.normal.textColor = new Color(1f, 0.2f, 0.2f);
+            speedStyle.normal.textColor = Color.white; speedStyle.hover.textColor = speedStyle.normal.textColor;
+            labelStyle.normal.textColor = Color.white; labelStyle.hover.textColor = labelStyle.normal.textColor;
+            bigStyle.normal.textColor = new Color(1f, 0.2f, 0.2f); bigStyle.hover.textColor = bigStyle.normal.textColor;
         }
 
         // The start menu has the screen to itself.
@@ -234,7 +239,7 @@ public class RaceHUD : MonoBehaviour
             if (buttonStyle == null)
             {
                 buttonStyle = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.UpperCenter };
-                buttonStyle.normal.textColor = new Color(1f, 1f, 1f, 0.85f);
+                buttonStyle.normal.textColor = new Color(1f, 1f, 1f, 0.85f); buttonStyle.hover.textColor = buttonStyle.normal.textColor;
             }
 
             // Clickable camera symbol (no button box), with the current view name underneath.

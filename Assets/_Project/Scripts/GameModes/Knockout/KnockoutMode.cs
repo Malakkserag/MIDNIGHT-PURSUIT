@@ -89,7 +89,13 @@ public class KnockoutMode : MonoBehaviour
             phase = Phase.Fight;
             phaseTime = 0f;
             player.car.PlayerControlled = true;
-            Toast("GO!", new Color(0.25f, 0.9f, 1f));
+            goUntil = Time.time + 1f;          // the Race's green GO! (ModeCountdown look + beep)
+            ModeCountdown.Beep(true);
+        }
+        if (phase == Phase.Countdown)
+        {
+            int beepN = Mathf.CeilToInt(countdownTime - phaseTime);
+            if (beepN != lastBeep && beepN > 0) { ModeCountdown.Beep(false); lastBeep = beepN; }
         }
         if (phase == Phase.Fight && GameState.IsPlaying)
         {
@@ -591,11 +597,19 @@ public class KnockoutMode : MonoBehaviour
             return b.outAt.CompareTo(a.outAt);
         });
         playerPlace = ranking.IndexOf(player) + 1;
+        // XP: by place (1st 500, 2nd 300, 3rd 200, others 100) and +150 for still being on the platform.
+        xp = new XPReward();
+        int[] placeXP = { 500, 300, 200 };
+        xp.Add($"{Ordinal(playerPlace)} PLACE", playerPlace <= 3 ? placeXP[playerPlace - 1] : 100, playerPlace == 1 ? Gold : Cyan);
+        if (player.alive) xp.Add("SURVIVED", 150, new Color(0.3f, 1f, 0.5f));
+        xp.Award();
         GameState.SetBusted(); // freezes the cars and the player's input; the result screen is drawn below
     }
 
     // ---------------------------------------------------------------- HUD
 
+    private float goUntil = -1f;
+    private int lastBeep;
     private string toastText;
     private Color toastColor;
     private float toastUntil;
@@ -636,9 +650,14 @@ public class KnockoutMode : MonoBehaviour
 
         if (phase == Phase.Countdown)
         {
-            int n = Mathf.CeilToInt(countdownTime - phaseTime);
-            Outlined(new Rect(0, Screen.height * 0.3f, Screen.width, 160 * s), n.ToString(), big, new Color(1f, 0.82f, 0.05f), 5f * s);
-            Outlined(new Rect(0, Screen.height * 0.3f + 160 * s, Screen.width, 40 * s), "Push the others off the platform!", small, Color.white, 2f * s);
+            int n = Mathf.Max(1, Mathf.CeilToInt(countdownTime - phaseTime));
+            ModeCountdown.Draw(n.ToString(), 1f - Mathf.Repeat(countdownTime - phaseTime, 1f),
+                n == 1 ? new Color(1f, 0.82f, 0.05f) : new Color(1f, 0.25f, 0.2f));
+            Outlined(new Rect(0, Screen.height * 0.25f + 260 * s, Screen.width, 40 * s), "Push the others off the platform!", small, Color.white, 2f * s);
+        }
+        else if (Time.time < goUntil)
+        {
+            ModeCountdown.Draw("GO!", 1f - (goUntil - Time.time), new Color(0.2f, 1f, 0.35f));
         }
         else if (toastText != null && Time.time < toastUntil)
         {
@@ -659,6 +678,8 @@ public class KnockoutMode : MonoBehaviour
     private static readonly Color Bronze = new Color(0.86f, 0.5f, 0.28f);
     private static readonly Color Cyan = new Color(0.15f, 0.9f, 1f);
     private static readonly Color Pink = new Color(1f, 0.3f, 0.8f);
+
+    private XPReward xp;
 
     private void DrawResult(float s)
     {
@@ -722,6 +743,9 @@ public class KnockoutMode : MonoBehaviour
             Rect r = new Rect(cx - barW / 2f + (1f - appear) * 80 * s, by + (i - 3) * (barH + 8 * s), barW, barH);
             DrawBar(r, ranking[i], i, appear, s);
         }
+
+        // XP card on the right of the podium.
+        if (xp != null) xp.DrawPanel(new Rect(W - 440 * s, H * 0.24f, 410 * s, xp.Height), t, 1.0f);
 
         // Buttons.
         float btnIn = Ease((t - 1.3f) / 0.3f);
@@ -819,7 +843,7 @@ public class KnockoutMode : MonoBehaviour
         st.normal.background = Solid(fill);
         st.hover.background = Solid(hover);
         st.active.background = Solid(hover * 0.85f);
-        st.normal.textColor = st.hover.textColor = st.active.textColor = text;
+        st.normal.textColor = st.hover.textColor = st.active.textColor = text; st.hover.textColor = st.normal.textColor;
         return st;
     }
 
@@ -854,11 +878,11 @@ public class KnockoutMode : MonoBehaviour
 
     private static void Outlined(Rect r, string text, GUIStyle style, Color color, float thick)
     {
-        style.normal.textColor = new Color(0f, 0f, 0f, 0.85f);
+        style.normal.textColor = new Color(0f, 0f, 0f, 0.85f); style.hover.textColor = style.normal.textColor;
         for (int dx = -1; dx <= 1; dx++)
             for (int dy = -1; dy <= 1; dy++)
                 if (dx != 0 || dy != 0) GUI.Label(new Rect(r.x + dx * thick, r.y + dy * thick, r.width, r.height), text, style);
-        style.normal.textColor = color;
+        style.normal.textColor = color; style.hover.textColor = style.normal.textColor;
         GUI.Label(r, text, style);
     }
 

@@ -85,7 +85,7 @@ public class PickupSpawner : MonoBehaviour
 
     private void OnGUI()
     {
-        if (toast == null || Time.time > toastUntil || GameState.Current != GameState.State.Playing) return;
+        if (toast == null || Time.time > toastUntil || GameState.Current != GameState.State.Playing || ModeCountdown.Showing) return;
         float s = Mathf.Clamp(Screen.height / 1080f, 0.6f, 2f);
         if (toastStyle == null)
         {
@@ -108,10 +108,10 @@ public class PickupSpawner : MonoBehaviour
 
         Matrix4x4 old = GUI.matrix;
         GUIUtility.ScaleAroundPivot(Vector2.one * pop, r.center);
-        toastStyle.normal.textColor = new Color(0f, 0f, 0f, 0.8f * alpha);
+        toastStyle.normal.textColor = new Color(0f, 0f, 0f, 0.8f * alpha); toastStyle.hover.textColor = toastStyle.normal.textColor;
         GUI.Label(new Rect(r.x + 3 * s, r.y + 3 * s, r.width, r.height), toast, toastStyle);
         Color c = toastColor; c.a = alpha;
-        toastStyle.normal.textColor = c;
+        toastStyle.normal.textColor = c; toastStyle.hover.textColor = toastStyle.normal.textColor;
         GUI.Label(r, toast, toastStyle);
         GUI.matrix = old;
     }

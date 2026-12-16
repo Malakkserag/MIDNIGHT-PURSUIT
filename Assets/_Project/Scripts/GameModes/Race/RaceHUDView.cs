@@ -127,12 +127,12 @@ public class RaceHUDView : MonoBehaviour
     private static void Outlined(Rect r, string text, GUIStyle style, Color color, float thick)
     {
         Color keep = style.normal.textColor;
-        style.normal.textColor = new Color(0f, 0f, 0f, 0.85f);
+        style.normal.textColor = new Color(0f, 0f, 0f, 0.85f); style.hover.textColor = style.normal.textColor;
         for (int dx = -1; dx <= 1; dx++)
             for (int dy = -1; dy <= 1; dy++)
                 if (dx != 0 || dy != 0) GUI.Label(new Rect(r.x + dx * thick, r.y + dy * thick, r.width, r.height), text, style);
-        style.normal.textColor = color;
+        style.normal.textColor = color; style.hover.textColor = style.normal.textColor;
         GUI.Label(r, text, style);
-        style.normal.textColor = keep;
+        style.normal.textColor = keep; style.hover.textColor = style.normal.textColor;
     }
 }

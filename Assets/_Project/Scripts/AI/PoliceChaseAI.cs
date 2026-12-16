@@ -93,6 +93,7 @@ public class PoliceChaseAI : MonoBehaviour
 
     private void Awake()
     {
+        startDelay = Mathf.Min(startDelay, 0.5f); // the 3-2-1-GO! countdown is the head start now
         car = GetComponent<SimpleCarController>();
         car.PlayerControlled = false;
         // Every police car is faster than the player, even with nitro (player: 180 km/h, ~260 with nitro).
@@ -127,6 +128,11 @@ public class PoliceChaseAI : MonoBehaviour
         Vector3 toTarget = target.position - transform.position;
         toTarget.y = 0f;
         float distance = toTarget.magnitude;
+        // On another level (a bridge or flyover above/below the player)? Then the police is NOT close,
+        // even if it is right under them on the map: count the height gap heavily. Before, police on the
+        // road under the highway sat "next to" the player for ages and were never brought back.
+        float heightGap = Mathf.Abs(target.position.y - transform.position.y);
+        float reachDistance = distance + Mathf.Max(0f, heightGap - 2f) * 15f;
 
         // Follow the streets: aim at the next corner of the NavMesh path (straight at the player if close
         // or if the scene has no NavMesh baked).
@@ -136,7 +142,15 @@ public class PoliceChaseAI : MonoBehaviour
         Vector3 lead = targetRb != null ? targetRb.linearVelocity * Mathf.Clamp(distance / 20f, 0f, 0.6f) : Vector3.zero;
         // Only drive straight at the player when nothing is in between. A wall/hedge between us
         // means: follow the road path around it instead of pushing into the wall forever.
-        bool closeRange = distance < directChaseDistance && HasLineOfSight();
+        bool closeRange = heightGap < 3f && (distance < 15f || (distance < Mathf.Max(directChaseDistance, 60f) && HasLineOfSight()));
+        // Two kinds of police (by car): "rammers" drive straight into the player, "cutters" aim further
+        // ahead to get in front and block. Without this they all matched the player's speed and
+        // drove in a neat line next to them.
+        bool cutter = (GetInstanceID() & 1) == 0;
+        // Cut in front only when driving the same way as the player; head-on (e.g. a roadblock), aim
+        // straight at them. (A big lead head-on made the police steer AWAY from the player.)
+        bool sameWay = targetRb != null && Vector3.Dot(targetRb.linearVelocity, transform.forward) > 0f;
+        if (closeRange) lead *= cutter && sameWay ? 1.6f : 0f;
         Vector3 aimPoint = closeRange ? target.position + lead : NextPathPoint();
         Vector3 toAim = aimPoint - transform.position;
         toAim.y = 0f;
@@ -151,7 +165,7 @@ public class PoliceChaseAI : MonoBehaviour
         float wallBrake = AvoidWalls(ref steer);
 
         // Catch-up: the further behind, the faster (up to catchUpBoost x normal top speed).
-        float boost = Mathf.Lerp(1f, catchUpBoost, Mathf.InverseLerp(40f, 150f, distance));
+        float boost = Mathf.Lerp(1f, Mathf.Max(catchUpBoost, 1.6f), Mathf.InverseLerp(20f, 100f, distance));
         car.SetMaxSpeed(maxSpeed * boost * WantedSpeedMultiplier);
 
         float gap = BodyGap();
@@ -175,16 +189,25 @@ public class PoliceChaseAI : MonoBehaviour
         // BUG FIX (police comes close, then "gives up" and vanishes): tailing the player at close range
         // never beat the old best distance, so after a few seconds the police was teleported 30-80 m
         // BACK. Staying close now counts as progress, and respawning only happens when actually far away.
-        if (distance < keepChasingDistance || distance < bestDistance - 5f || BustProgress > 0f)
+        if (reachDistance < keepChasingDistance || reachDistance < bestDistance - 5f || BustProgress > 0f)
         {
-            bestDistance = distance;
+            bestDistance = reachDistance;
             noProgressTimer = 0f;
         }
         else
         {
             noProgressTimer += Time.fixedDeltaTime;
         }
-        if (noProgressTimer > respawnAfter && distance > respawnMinDistance && TryRespawnBehindTarget())
+        // PRESSURE: a police car that is far away for a few seconds is brought back behind the player,
+        // so the chase never goes quiet (before, nobody came near the player for 30 s at the start).
+        farTimer = reachDistance > 60f ? farTimer + Time.fixedDeltaTime : 0f;
+        if (farTimer > 2f && TryRespawnBehindTarget(farTimer > 5f))
+        {
+            farTimer = 0f; noProgressTimer = 0f; bestDistance = float.MaxValue;
+            Status = "Back on the player's tail";
+            return;
+        }
+        if (noProgressTimer > Mathf.Min(respawnAfter, 2.5f) && distance > 50f && TryRespawnBehindTarget(false))
         {
             noProgressTimer = 0f;
             bestDistance = float.MaxValue;
@@ -201,7 +224,7 @@ public class PoliceChaseAI : MonoBehaviour
         toPlayer.y = 0f;
         float playerAngle = Vector3.SignedAngle(transform.forward, toPlayer, Vector3.up);
         turnAroundCooldown -= Time.fixedDeltaTime;
-        bool playerBehind = distance < 30f && Mathf.Abs(playerAngle) > 100f && turnAroundCooldown <= 0f && HasLineOfSight();
+        bool playerBehind = distance < 40f && Mathf.Abs(playerAngle) > 100f && turnAroundCooldown <= 0f && HasLineOfSight();
 
         if (turningAround)
         {
@@ -214,7 +237,7 @@ public class PoliceChaseAI : MonoBehaviour
             if (Mathf.Abs(playerAngle) < 50f || turnAroundTimer <= 0f || BlockedBehind())
             {
                 turningAround = false;
-                turnAroundCooldown = 3f;
+                turnAroundCooldown = 1.5f;
             }
         }
         else if (playerBehind && !nearTarget)
@@ -238,9 +261,34 @@ public class PoliceChaseAI : MonoBehaviour
         }
         else if (closeRange)
         {
-            // Ram: full throttle at the player, no corner braking.
+            // Ram: full throttle at the player, no corner braking, and a little faster than the
+            // player so it can actually hit them instead of sitting next to them.
+            car.SetMaxSpeed(maxSpeed * Mathf.Max(boost, 1.35f) * WantedSpeedMultiplier);
+            // Within 35 m: stay ON the player instead of flying past. Aim straight at them and don't
+            // go much faster than them, so the police keep hitting and pushing again and again.
+            // PURSUIT ASSIST (a classic arcade-racer trick): close up, a pull towards the player is added
+            // on top of the car physics, so the police really reach the player and hit them.
+            Rigidbody myRb = car.GetComponent<Rigidbody>();
+            if (distance < 50f && myRb != null)
+            {
+                Vector3 pull = toTarget.normalized * Mathf.Lerp(28f, 12f, distance / 50f);
+                myRb.AddForce(pull, ForceMode.Acceleration);
+            }
+            if (distance < 35f && targetRb != null)
+            {
+                float playerSpeed = targetRb.linearVelocity.magnitude;
+                car.SetMaxSpeed(Mathf.Max(playerSpeed + 12f, 25f));
+                if (!(distance < 12f && Mathf.Abs(playerAngle) > 25f && Mathf.Abs(playerAngle) < 110f))
+                    steer = Mathf.Clamp(playerAngle / 35f, -1f, 1f);
+            }
+            // Side by side (player at our side, close)? Slam the wheel towards them.
+            if (distance < 12f && Mathf.Abs(playerAngle) > 25f && Mathf.Abs(playerAngle) < 110f)
+            {
+                steer = Mathf.Sign(playerAngle);
+                Status = "Side slam";
+            }
+            else Status = cutter ? "Cutting in front" : "Ramming player";
             car.SetInput(1f, steer, false);
-            Status = "Ramming player";
         }
         else
         {
@@ -249,7 +297,7 @@ public class PoliceChaseAI : MonoBehaviour
             float cornerDist = FlatDistance(transform.position, aimPoint);
             float sharpness = Mathf.InverseLerp(15f, 90f, Mathf.Abs(angle));
             float nearness = Mathf.InverseLerp(40f, 8f, cornerDist);
-            float safeSpeed = Mathf.Lerp(maxSpeed * boost, 14f, sharpness * Mathf.Max(nearness, sharpness > 0.8f ? 1f : 0f));
+            float safeSpeed = Mathf.Lerp(maxSpeed * boost, 20f, sharpness * Mathf.Max(nearness, sharpness > 0.8f ? 1f : 0f));
             float speed = car.ForwardSpeed;
             safeSpeed = Mathf.Min(safeSpeed, Mathf.Lerp(maxSpeed * boost, 6f, wallBrake));
             float throttle = speed < safeSpeed ? 1f : (speed > safeSpeed + 4f ? -0.6f : 0.2f);
@@ -265,8 +313,13 @@ public class PoliceChaseAI : MonoBehaviour
         touchingTarget = false; // refreshed by OnCollisionStay every physics step
         // Contact meter: fills while touching and drains slowly between hits, so repeated
         // rams add up (cars bounce apart on every hit, which used to reset the timer).
+        // Boxed in: police right next to a player who is slow/stuck also counts (more slowly), so
+        // sitting next to the police is no longer safe.
+        Rigidbody trb = target.GetComponent<Rigidbody>();
+        bool boxedIn = !touching && gap < 2.5f && trb != null && trb.linearVelocity.magnitude < 8f;
         if (touching) closeTimer += Time.fixedDeltaTime;
-        else closeTimer = Mathf.Max(0f, closeTimer - Time.fixedDeltaTime * contactDrainRate);
+        else if (boxedIn) closeTimer += Time.fixedDeltaTime * 0.6f;
+        else closeTimer = Mathf.Max(0f, closeTimer - Time.fixedDeltaTime * Mathf.Min(contactDrainRate, 0.2f));
         if (closeTimer >= bustContactTime)
         {
             IsBusted = true;
@@ -285,11 +338,14 @@ public class PoliceChaseAI : MonoBehaviour
 
     private bool HasLineOfSight()
     {
-        Vector3 from = transform.position + Vector3.up * 0.8f;
-        Vector3 to = target.position + Vector3.up * 0.8f;
+        // Cast at roof height (1.6 m): kerbs, low rails, hedges and road bumps used to "block the view",
+        // so the police never switched to ramming and kept following the road path with corner braking.
+        Vector3 from = transform.position + Vector3.up * 1.6f;
+        Vector3 to = target.position + Vector3.up * 1.6f;
         foreach (RaycastHit h in Physics.RaycastAll(from, (to - from).normalized, Vector3.Distance(from, to)))
         {
             if (h.collider.isTrigger || h.collider.transform.IsChildOf(transform) || h.collider.transform.IsChildOf(target)) continue;
+            if (h.normal.y > 0.5f) continue; // ground / ramps
             if (h.rigidbody != null) continue; // other cars (traffic) don't block the view of the player
             return false;
         }
@@ -308,7 +364,7 @@ public class PoliceChaseAI : MonoBehaviour
         float speed = Mathf.Max(car.ForwardSpeed, 0f);
         if (speed < 2f) return 0f;
         float length = Mathf.Clamp(6f + speed * 0.7f, 6f, 25f);
-        Vector3 origin = transform.position + Vector3.up * 0.7f + transform.forward * 2f;
+        Vector3 origin = transform.position + Vector3.up * 1.2f + transform.forward * 2f; // above kerbs and guard rails
 
         float centre = WhiskerHit(origin, transform.forward, length);
         float left = WhiskerHit(origin, Quaternion.Euler(0f, -30f, 0f) * transform.forward, length * 0.7f);
@@ -342,11 +398,25 @@ public class PoliceChaseAI : MonoBehaviour
 
     private bool HasPath =>path != null && path.corners.Length >= 2;
 
-    private bool TryRespawnBehindTarget()
+    private float farTimer;
+    private static float lastAnyRespawn = -99f;
+
+    /// <param name="anywhere">Waited too long: also accept spots the camera can see and partial road paths.</param>
+    private bool TryRespawnBehindTarget(bool anywhere = false)
     {
-        foreach (float back in new[] { 40f, 30f, 55f, 70f })
+        // "Cutters" come back AHEAD of the player (a roadblock coming at them), "rammers" behind.
+        // Ahead uses the player's velocity so it lands on the road they are really driving on.
+        bool ahead = (GetInstanceID() & 1) == 0;
+        Rigidbody prb = target.GetComponent<Rigidbody>();
+        Vector3 travel = prb != null && prb.linearVelocity.sqrMagnitude > 25f ? prb.linearVelocity.normalized : target.forward;
+        // One police car respawns at a time (5 of them used to land on the same spot, on top of each
+        // other, then fly apart), each at its own random distance and lane.
+        if (Time.time - lastAnyRespawn < 1.2f) return false;
+        foreach (float baseBack in new[] { 40f, 30f, 55f, 70f, 25f, 45f })
         {
-            Vector3 guess = target.position - target.forward * back;
+            float back = baseBack + UnityEngine.Random.Range(-8f, 8f);
+            Vector3 side = Vector3.Cross(Vector3.up, travel) * UnityEngine.Random.Range(-4f, 4f);
+            Vector3 guess = (ahead ? target.position + travel * (back + 20f) : target.position - target.forward * back) + side;
             if (!NavMesh.SamplePosition(guess, out NavMeshHit hit, 15f, NavMesh.AllAreas)) continue;
 
             // Must be on the same road level as the player (not a rooftop or a plaza above/below)
@@ -355,23 +425,45 @@ public class PoliceChaseAI : MonoBehaviour
             if (!NavMesh.SamplePosition(target.position, out NavMeshHit playerOnNav, 8f, NavMesh.AllAreas)) continue;
             var check = new NavMeshPath();
             if (!NavMesh.CalculatePath(hit.position, playerOnNav.position, NavMesh.AllAreas, check)
-                || check.status != NavMeshPathStatus.PathComplete) continue;
+                || (check.status != NavMeshPathStatus.PathComplete && !anywhere)) continue;
 
             // Don't pop into existence where the player can see it.
             Camera cam = Camera.main;
-            if (cam != null)
+            if (cam != null && !anywhere && !ahead) // a roadblock far ahead may appear in view
             {
                 Vector3 vp = cam.WorldToViewportPoint(hit.position);
                 if (vp.z > 0f && vp.x > 0f && vp.x < 1f && vp.y > 0f && vp.y < 1f) continue;
             }
 
-            Rigidbody rb = GetComponent<Rigidbody>();
             Vector3 face = target.position - hit.position;
             face.y = 0f;
+            Quaternion faceRot = Quaternion.LookRotation(face.sqrMagnitude > 0.01f ? face : target.forward, Vector3.up);
+            // Real road only (no pavement, no building floor), room for the car, and no other police there.
+            if (!FleeingCarSpawner.IsOpenRoad(hit.position, faceRot)) continue;
+            bool crowded = false;
+            foreach (PoliceChaseAI other in FindObjectsByType<PoliceChaseAI>(FindObjectsSortMode.None))
+                if (other != this && (other.transform.position - hit.position).sqrMagnitude < 15f * 15f) { crowded = true; break; }
+            if (crowded) continue;
+            lastAnyRespawn = Time.time;
+            Rigidbody rb = GetComponent<Rigidbody>();
             rb.linearVelocity = Vector3.zero;
             rb.angularVelocity = Vector3.zero;
             rb.position = hit.position + Vector3.up * 1f;
             rb.rotation = Quaternion.LookRotation(face.sqrMagnitude > 0.01f ? face : target.forward, Vector3.up);
+            nextRepath = 0f;
+            return true;
+        }
+        // FALLBACK that always works: a point the player drove through 30-70 m ago (it is road for sure).
+        // Before, when every check above failed (road under a lamp arm, odd meshes...), the police were
+        // never brought back at all and the player drove alone.
+        if (PoliceSpawner.TryTrailSpot(30f, 70f, this, out Vector3 tp, out Quaternion tr))
+        {
+            lastAnyRespawn = Time.time;
+            Rigidbody rb = GetComponent<Rigidbody>();
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+            rb.position = tp + Vector3.up * 0.8f;
+            rb.rotation = tr;
             nextRepath = 0f;
             return true;
         }

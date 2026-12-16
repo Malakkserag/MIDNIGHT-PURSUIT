@@ -132,9 +132,9 @@ public class RaceRouteHUD : MonoBehaviour
 
     private static void Shadowed(Rect r, string text, GUIStyle style, Color color, float offset)
     {
-        style.normal.textColor = new Color(0f, 0f, 0f, 0.85f);
+        style.normal.textColor = new Color(0f, 0f, 0f, 0.85f); style.hover.textColor = style.normal.textColor;
         GUI.Label(new Rect(r.x + offset, r.y + offset, r.width, r.height), text, style);
-        style.normal.textColor = color;
+        style.normal.textColor = color; style.hover.textColor = style.normal.textColor;
         GUI.Label(r, text, style);
     }
 

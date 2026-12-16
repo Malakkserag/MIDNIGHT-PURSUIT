@@ -208,7 +208,7 @@ public class RaceResults : MonoBehaviour
         row = new GUIStyle(GUI.skin.label) { font = font, alignment = TextAnchor.MiddleLeft };
         rowBold = new GUIStyle(row);
         note = new GUIStyle(GUI.skin.label) { font = font, alignment = TextAnchor.MiddleCenter };
-        note.normal.textColor = Color.white;
+        note.normal.textColor = Color.white; note.hover.textColor = note.normal.textColor;
 
         Texture2D normal = Solid(new Color(0.1f, 0.55f, 0.7f, 0.95f));
         Texture2D hover = Solid(new Color(0.2f, 0.8f, 1f, 1f));
@@ -216,7 +216,7 @@ public class RaceResults : MonoBehaviour
         button.normal.background = normal;
         button.hover.background = hover;
         button.active.background = hover;
-        button.normal.textColor = button.hover.textColor = button.active.textColor = Color.white;
+        button.normal.textColor = button.hover.textColor = button.active.textColor = Color.white; button.hover.textColor = button.normal.textColor;
     }
 
     private static Texture2D Solid(Color c)
@@ -229,9 +229,9 @@ public class RaceResults : MonoBehaviour
 
     private static void Shadowed(Rect r, string text, GUIStyle style, Color color, float offset)
     {
-        style.normal.textColor = new Color(0f, 0f, 0f, 0.85f);
+        style.normal.textColor = new Color(0f, 0f, 0f, 0.85f); style.hover.textColor = style.normal.textColor;
         GUI.Label(new Rect(r.x + offset, r.y + offset, r.width, r.height), text, style);
-        style.normal.textColor = color;
+        style.normal.textColor = color; style.hover.textColor = style.normal.textColor;
         GUI.Label(r, text, style);
     }
 }

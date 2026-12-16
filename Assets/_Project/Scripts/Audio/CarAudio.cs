@@ -31,12 +31,16 @@ public class CarAudio : MonoBehaviour
         if (isPolice)
         {
             siren = NewSource(ProcAudio.Siren, true);
-            siren.minDistance = 12f;
-            siren.maxDistance = 150f;
+            // Sirens carry far (a real siren is heard blocks away) and are partly 2D, so the chase is
+            // always audible even when the police are far (before, the siren faded out past 150 m).
+            siren.minDistance = 20f;
+            siren.maxDistance = 400f;
+            siren.spatialBlend = 0.6f;
             siren.Play();
             yelp = NewSource(ProcAudio.SirenYelp, true);
-            yelp.minDistance = 12f;
-            yelp.maxDistance = 150f;
+            yelp.minDistance = 20f;
+            yelp.maxDistance = 400f;
+            yelp.spatialBlend = 0.6f;
             yelp.volume = 0f;
             yelp.Play();
             police = GetComponent<PoliceChaseAI>();
@@ -61,6 +65,10 @@ public class CarAudio : MonoBehaviour
     private void Update()
     {
         if (engine == null) return;
+        // Keep every loop running (a source can stop when its object is disabled/re-enabled or after a scene change).
+        if (!engine.isPlaying) engine.Play();
+        if (siren != null && !siren.isPlaying) siren.Play();
+        if (yelp != null && !yelp.isPlaying) yelp.Play();
         // Speed → engine pitch, with a fake gearbox: the pitch climbs through each "gear" then drops a bit.
         float speed = Mathf.Abs(car.ForwardSpeed);
         float speed01 = Mathf.Clamp01(speed / 55f);
@@ -75,13 +83,14 @@ public class CarAudio : MonoBehaviour
 
         if (siren != null)
         {
-            bool active = GameState.Current != GameState.State.Menu;
+            // The siren is part of the game's mood: it also plays (softer) in the intro and the menu.
+            bool inMenu = GameState.Current == GameState.State.Menu;
             // Far away: slow wail. Closing in (< 45 m): fast yelp. Crossfade between them.
             float dist = police != null && police.Target != null
                 ? Vector3.Distance(transform.position, police.Target.position) : 999f;
             float target = dist < 45f ? 1f : 0f;
             yelpMix = Mathf.MoveTowards(yelpMix, target, Time.deltaTime * 1.5f);
-            float vol = active ? GameSettings.Siren * 0.7f : 0f;
+            float vol = GameSettings.Siren * (inMenu ? 0.35f : 0.7f);
             siren.volume = vol * (1f - yelpMix);
             yelp.volume = vol * yelpMix;
         }

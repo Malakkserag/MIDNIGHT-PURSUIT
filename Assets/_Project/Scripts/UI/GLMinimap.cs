@@ -36,6 +36,7 @@ public class GLMinimap : MonoBehaviour
     private SimpleCarController player;
     private readonly List<SimpleCarController> police = new List<SimpleCarController>();
     private readonly List<Pickup> pickups = new List<Pickup>();
+    private readonly List<FleeingCar> fleeing = new List<FleeingCar>(); // Police mode: cars to arrest
     private float nextScan;
 
     private static readonly Color Disc = new Color(0.05f, 0.02f, 0.1f, 0.82f);
@@ -95,11 +96,13 @@ public class GLMinimap : MonoBehaviour
         nextScan = Time.time + 0.5f;
         police.Clear();
         pickups.Clear();
+        fleeing.Clear();
+        fleeing.AddRange(FindObjectsByType<FleeingCar>(FindObjectsSortMode.None));
         player = null;
         foreach (SimpleCarController c in FindObjectsByType<SimpleCarController>(FindObjectsSortMode.None))
         {
             if (c.GetComponent<PoliceChaseAI>() != null) police.Add(c);
-            else if (c.GetComponent<TrafficCar>() == null && c.GetComponent<KnockoutAI>() == null && c.GetComponent<RaceRival>() == null) player = c;
+            else if (c.GetComponent<TrafficCar>() == null && c.GetComponent<KnockoutAI>() == null && c.GetComponent<RaceRival>() == null && c.GetComponent<FleeingCar>() == null) player = c;
         }
         pickups.AddRange(FindObjectsByType<Pickup>(FindObjectsSortMode.None));
     }
@@ -203,6 +206,18 @@ public class GLMinimap : MonoBehaviour
             float sz = outside ? 4f : 6f;
             Quad(centre + o, sz + 2f, Color.black);
             Quad(centre + o, sz, c);
+        }
+        // Police mode: the cars to arrest, pulsing pink (kept on the rim when far away).
+        float pulse = 6f + 1.5f * Mathf.Sin(Time.time * 6f);
+        foreach (FleeingCar f in fleeing)
+        {
+            if (f == null || f.IsArrested) continue;
+            Vector2 o = Map(pt, f.transform.position, scale);
+            bool outside = o.magnitude > radius - 7f;
+            if (outside) o = o.normalized * (radius - 7f);
+            float sz = outside ? 5f : pulse;
+            Quad(centre + o, sz + 2f, Color.black);
+            Quad(centre + o, sz, new Color(1f, 0.3f, 0.8f));
         }
         GL.End();
 

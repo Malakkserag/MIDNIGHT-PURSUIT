@@ -255,10 +255,10 @@ public class RaceManager : MonoBehaviour
         countStyle.fontSize = Mathf.RoundToInt(180 * s * scale);
         Rect r = new Rect(0f, Screen.height * 0.25f, Screen.width, 260f * s);
 
-        countStyle.normal.textColor = new Color(0f, 0f, 0f, 0.8f);
+        countStyle.normal.textColor = new Color(0f, 0f, 0f, 0.8f); countStyle.hover.textColor = countStyle.normal.textColor;
         float o = 5f * s;
         GUI.Label(new Rect(r.x + o, r.y + o, r.width, r.height), text, countStyle);
-        countStyle.normal.textColor = color;
+        countStyle.normal.textColor = color; countStyle.hover.textColor = countStyle.normal.textColor;
         GUI.Label(r, text, countStyle);
     }
 
