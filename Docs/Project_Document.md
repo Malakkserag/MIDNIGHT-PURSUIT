@@ -659,7 +659,7 @@ Everything below was added on top of the basic Police mode from 6.21: joining it
 
 **Sixth play test.**
 - **The 3-2-1-GO! was still wrong here.** The Police scene was made from a work scene that still holds the Chase HUD (`RaceHUD`). It was switched off in `Start`, but its `Awake` still ran first: it reset the game state to the menu and added the Chase's own systems (wanted stars, traffic, pickups and a second countdown). This fought with the Police mode's start. In the Police scene `RaceHUD` now does nothing at all.
-- **Never alone for long.** If no car to arrest is within 70 m and no ARREST meter is filling for **5 s**, the police car is moved behind the nearest car still running. This uses the same trail and open-road check as after an arrest.
+- **Never alone for long.** If no car to arrest is within 100 m and no ARREST meter is filling for **12 s** (5 s was too quick: the player had no time to learn the road), the police car is moved behind the nearest car still running. This uses the same trail and open-road check as after an arrest.
 
 ### 6.23 XP for the Chase and the Knockout
 
@@ -698,6 +698,8 @@ The Chase and the Knockout now give **XP** at the end of a run, shown on a green
   - Only **one police car respawns at a time** (1.2 s apart), each at its own random distance (±8 m) and lane (±4 m).
   - A spot is refused if another police car is within 15 m.
   - Every respawn spot (and every fleeing car's spot in the Police mode) must be **real road**: a raycast down finds the mesh under the spot, the triangle it hit gives the sub-mesh, and its material must be asphalt. This is the same rule the NavMesh baker uses for roads (material name starts with "asphalt", not the "square" paving).
+- **Police that keep hitting.** Under 35 m a police car now aims straight at the player and its top speed is capped at the player's speed + 12 m/s, so it stays on the player instead of flying past after a hit. It hits and pushes again and again. If the player still gets behind it, it turns around within 40 m (cooldown 1.5 s) and comes back.
+- **Calm traffic.** Traffic cars used to pick destinations in any direction, so they made U-turns, weaved and drove back the way they came. Now each picks a far destination (150–300 m) inside a narrow cone ahead (±25°, ±60° if nothing is found), and only takes a route whose first stretch goes the way it is already facing. Traffic drives straight along the road.
 - **Mode order.** The mode select now lists **Chase, Knockout, Race, You are the Police**, so the Knockout comes second.
 - **Text turned into a white block under the mouse.** Unity's label style has its own *hover* text colour. Our outlined text draws the same label 8 times in black and once in colour, so under the mouse all 9 copies became white. Every style now uses the same colour for hover as for normal.
 

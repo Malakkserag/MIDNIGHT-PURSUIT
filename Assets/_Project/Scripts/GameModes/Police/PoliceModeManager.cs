@@ -282,7 +282,7 @@ public class PoliceModeManager : MonoBehaviour
         }
     }
 
-    // Alone for 5 s (no car to arrest within 70 m and no ARREST in progress): move behind the nearest car.
+    // Alone for 12 s (no car to arrest within 100 m and no ARREST in progress): move behind the nearest car.
     private float aloneTimer;
 
     private void CheckAlone()
@@ -293,10 +293,10 @@ public class PoliceModeManager : MonoBehaviour
         {
             if (c == null || c.IsArrested) continue;
             ArrestMeter m = c.GetComponent<ArrestMeter>();
-            if ((c.transform.position - player.position).sqrMagnitude < 70f * 70f || (m != null && m.Progress > 0f)) { near = true; break; }
+            if ((c.transform.position - player.position).sqrMagnitude < 100f * 100f || (m != null && m.Progress > 0f)) { near = true; break; }
         }
         aloneTimer = near ? 0f : aloneTimer + Time.deltaTime;
-        if (aloneTimer > 5f)
+        if (aloneTimer > 12f)
         {
             aloneTimer = 0f;
             MoveBehindNearestCar(null);

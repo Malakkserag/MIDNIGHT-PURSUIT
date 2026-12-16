@@ -219,7 +219,7 @@ public class PoliceChaseAI : MonoBehaviour
         toPlayer.y = 0f;
         float playerAngle = Vector3.SignedAngle(transform.forward, toPlayer, Vector3.up);
         turnAroundCooldown -= Time.fixedDeltaTime;
-        bool playerBehind = distance < 25f && Mathf.Abs(playerAngle) > 100f && turnAroundCooldown <= 0f && HasLineOfSight();
+        bool playerBehind = distance < 40f && Mathf.Abs(playerAngle) > 100f && turnAroundCooldown <= 0f && HasLineOfSight();
 
         if (turningAround)
         {
@@ -232,7 +232,7 @@ public class PoliceChaseAI : MonoBehaviour
             if (Mathf.Abs(playerAngle) < 50f || turnAroundTimer <= 0f || BlockedBehind())
             {
                 turningAround = false;
-                turnAroundCooldown = 2f;
+                turnAroundCooldown = 1.5f;
             }
         }
         else if (playerBehind && !nearTarget)
@@ -259,6 +259,15 @@ public class PoliceChaseAI : MonoBehaviour
             // Ram: full throttle at the player, no corner braking, and a little faster than the
             // player so it can actually hit them instead of sitting next to them.
             car.SetMaxSpeed(maxSpeed * Mathf.Max(boost, 1.35f) * WantedSpeedMultiplier);
+            // Within 35 m: stay ON the player instead of flying past. Aim straight at them and don't
+            // go much faster than them, so the police keep hitting and pushing again and again.
+            if (distance < 35f && targetRb != null)
+            {
+                float playerSpeed = targetRb.linearVelocity.magnitude;
+                car.SetMaxSpeed(Mathf.Max(playerSpeed + 12f, 25f));
+                if (!(distance < 12f && Mathf.Abs(playerAngle) > 25f && Mathf.Abs(playerAngle) < 110f))
+                    steer = Mathf.Clamp(playerAngle / 35f, -1f, 1f);
+            }
             // Side by side (player at our side, close)? Slam the wheel towards them.
             if (distance < 12f && Mathf.Abs(playerAngle) > 25f && Mathf.Abs(playerAngle) < 110f)
             {

@@ -113,16 +113,29 @@ public class TrafficCar : MonoBehaviour
     private void PickDestination()
     {
         nextRepath = Time.time + 1f;
-        for (int i = 0; i < 6; i++)
+        // Keep going the way we face: a far destination inside a narrow cone ahead, so traffic drives
+        // straight along the road instead of turning around, weaving or driving back the way it came.
+        // (A random direction used to send cars into U-turns and the wrong way.)
+        for (int i = 0; i < 12; i++)
         {
-            Vector2 r = Random.insideUnitCircle.normalized * Random.Range(60f, 200f);
-            Vector3 guess = transform.position + new Vector3(r.x, 0f, r.y);
+            float cone = i < 8 ? 25f : 60f;
+            Vector3 dir = Quaternion.Euler(0f, Random.Range(-cone, cone), 0f) * transform.forward;
+            dir.y = 0f;
+            Vector3 guess = transform.position + dir.normalized * Random.Range(150f, 300f);
             if (!NavMesh.SamplePosition(guess, out NavMeshHit dest, 15f, NavMesh.AllAreas)) continue;
             destination = dest.position;
             hasDestination = true;
-            if (Repath()) return;
+            if (Repath() && PathGoesForward()) return;
         }
         hasDestination = false;
+    }
+
+    /// <summary>The route's first stretch goes the way we face (no U-turn at the start).</summary>
+    private bool PathGoesForward()
+    {
+        Vector3 first = PointAlongPath(15f) - transform.position;
+        first.y = 0f;
+        return first.sqrMagnitude < 0.01f || Vector3.Angle(transform.forward, first) < 60f;
     }
 
     /// <summary>Recalculates the route from where we are now to the current destination.</summary>
