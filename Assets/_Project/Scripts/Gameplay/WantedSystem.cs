@@ -15,7 +15,7 @@ public class WantedSystem : MonoBehaviour
 {
     [SerializeField] private float secondsPerStar = 25f;
     [SerializeField] private int maxStars = 5;
-    [SerializeField] private float speedPerStar = 0.08f;
+    [SerializeField] private float speedPerStar = 0.12f;
     [Header("Near miss")]
     [SerializeField] private float nearMissGap = 2.6f;   // metres between the car bodies' centres (side)
     [SerializeField] private float nearMissSpeed = 22f;  // m/s (~80 km/h)
