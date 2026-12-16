@@ -62,6 +62,17 @@ public class FleeingCar : MonoBehaviour
     private int stuckCount;
     private float lastStuckTime = -100f;
     private bool anyDirection; // after getting stuck twice: allow routes in any direction (e.g. turn back at the map edge)
+    private float blockedTimer;
+
+    // Places where the car got stuck (road blocks etc. that the NavMesh doesn't know about).
+    // Routes passing near them are avoided for a while.
+    [Header("Road blocks")]
+    [Tooltip("Routes passing this close (m) to a place where the car got stuck are avoided.")]
+    [SerializeField] private float blockedRadius = 8f;
+    [Tooltip("Seconds a stuck place is remembered.")]
+    [SerializeField] private float blockedMemory = 30f;
+    private readonly System.Collections.Generic.List<Vector3> blockedSpots = new System.Collections.Generic.List<Vector3>();
+    private readonly System.Collections.Generic.List<float> blockedTimes = new System.Collections.Generic.List<float>();
     private float nextThink;
     private float nextRepath;
     private float nextFind;
@@ -160,13 +171,22 @@ public class FleeingCar : MonoBehaviour
         // Stuck = trying to drive but barely moving for 1.2 s: back up, turning the nose toward the route.
         if (Mathf.Abs(speed) < 1f && throttle > 0.1f) stuckTimer += Time.fixedDeltaTime;
         else stuckTimer = 0f;
-        if (stuckTimer > 1.2f) OnStuck(angle);
+        // Also stuck: stopped behind something solid that isn't moving for 2.5 s.
+        if (ahead > 0.85f && Mathf.Abs(speed) < 1f) blockedTimer += Time.fixedDeltaTime;
+        else blockedTimer = 0f;
+        if (stuckTimer > 1.2f || blockedTimer > 2.5f) OnStuck(angle);
     }
 
     private void OnStuck(float angle)
     {
         stuckTimer = 0f;
-        reverseTimer = 1.2f;
+        blockedTimer = 0f;
+        reverseTimer = 1.5f;
+
+        // Remember what's in front of us as blocked, so the next route goes around it.
+        blockedSpots.Add(transform.position + transform.forward * 4f);
+        blockedTimes.Add(Time.time);
+        if (blockedSpots.Count > 8) { blockedSpots.RemoveAt(0); blockedTimes.RemoveAt(0); }
         // Reversing with the wheel turned the OTHER way swings the nose toward where we want to go.
         reverseSteer = Mathf.Abs(angle) > 5f ? -Mathf.Sign(angle) : (Random.value < 0.5f ? 1f : -1f);
         smoothSteer = 0f;
@@ -202,7 +222,7 @@ public class FleeingCar : MonoBehaviour
         float currentScore = float.NegativeInfinity;
         if (hasDestination)
         {
-            if (FlatDistance(transform.position, destination) < 15f || !Repath()) hasDestination = false;
+            if (FlatDistance(transform.position, destination) < 15f || !Repath() || PassesBlockedSpot(path)) hasDestination = false;
             else currentScore = Score(destination, path);
         }
 
@@ -256,6 +276,7 @@ public class FleeingCar : MonoBehaviour
             Vector3 end = tmpPath.corners[tmpPath.corners.Length - 1];
             if (FlatDistance(from, end) < 25f) continue;        // too close to be worth it
             if (Mathf.Abs(end.y - from.y) > 4f) continue;       // rooftop / different level
+            if (PassesBlockedSpot(tmpPath)) continue;           // would drive into a road block again
 
             float s = Score(end, tmpPath);
             if (s > bestScore) { bestScore = s; bestDest = end; }
@@ -279,6 +300,52 @@ public class FleeingCar : MonoBehaviour
         float uTurn = Vector3.Dot(firstLeg, transform.forward) < -0.3f ? 25f : 0f;
 
         return away - towards * 60f - uTurn;
+    }
+
+    /// <summary>True if the route goes near a place where we recently got stuck.</summary>
+    private bool PassesBlockedSpot(NavMeshPath p)
+    {
+        for (int i = blockedSpots.Count - 1; i >= 0; i--)
+        {
+            if (Time.time - blockedTimes[i] > blockedMemory) { blockedSpots.RemoveAt(i); blockedTimes.RemoveAt(i); }
+        }
+        if (blockedSpots.Count == 0) return false;
+
+        Vector3[] c = p.corners;
+        if (c.Length < 2) return false;
+        Vector3 start = c[0];
+        start.y = 0f;
+        Vector3 early = PointOnPath(c, 10f) - c[0];
+        early.y = 0f;
+
+        foreach (Vector3 spot in blockedSpots)
+        {
+            Vector3 q = spot;
+            q.y = 0f;
+            // Spot right next to the start (we're still at the road block): reject routes that head toward it.
+            if (Vector3.Distance(start, q) < blockedRadius + 6f)
+            {
+                Vector3 toSpot = q - start;
+                if (early.sqrMagnitude > 0.01f && toSpot.sqrMagnitude > 0.01f
+                    && Vector3.Dot(early.normalized, toSpot.normalized) > 0.5f) return true;
+            }
+        }
+
+        for (int s = 0; s < c.Length - 1; s++)
+        {
+            Vector3 a = c[s], b = c[s + 1];
+            a.y = b.y = 0f;
+            Vector3 ab = b - a;
+            foreach (Vector3 spot in blockedSpots)
+            {
+                Vector3 q = spot;
+                q.y = 0f;
+                if (Vector3.Distance(start, q) < blockedRadius + 6f) continue; // handled above
+                float t = ab.sqrMagnitude > 0.01f ? Mathf.Clamp01(Vector3.Dot(q - a, ab) / ab.sqrMagnitude) : 0f;
+                if (Vector3.Distance(a + ab * t, q) < blockedRadius) return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>Recalculates the route from where we are now to the current destination.</summary>
@@ -364,6 +431,18 @@ public class FleeingCar : MonoBehaviour
             if (seg >= rem) return Vector3.Lerp(cur, c[i], rem / Mathf.Max(seg, 0.001f));
             rem -= seg;
             cur = c[i];
+        }
+        return c[c.Length - 1];
+    }
+
+    /// <summary>The point a given distance along a list of corners, measured from the first one.</summary>
+    private static Vector3 PointOnPath(Vector3[] c, float distance)
+    {
+        for (int i = 0; i < c.Length - 1; i++)
+        {
+            float seg = FlatDistance(c[i], c[i + 1]);
+            if (seg >= distance) return Vector3.Lerp(c[i], c[i + 1], distance / Mathf.Max(seg, 0.001f));
+            distance -= seg;
         }
         return c[c.Length - 1];
     }
