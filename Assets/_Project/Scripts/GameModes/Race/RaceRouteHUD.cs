@@ -74,7 +74,7 @@ public class RaceRouteHUD : MonoBehaviour
         if (playerCar == null || GameState.Current == GameState.State.Menu) return;
         if (infoStyle == null) CreateStyles();
 
-        float s = Mathf.Clamp(Screen.height / 1080f, 0.6f, 2f);
+        float s = Mathf.Clamp(Screen.height / 900f, 0.6f, 2f);
         infoStyle.fontSize = Mathf.RoundToInt(22 * s);
         missedStyle.fontSize = Mathf.RoundToInt(64 * s);
 

@@ -38,7 +38,7 @@ public class RaceHUDView : MonoBehaviour
         if (RaceResults.Showing) return; // the results screen has the screen to itself
         if (big == null) CreateStyles();
 
-        float s = Mathf.Clamp(Screen.height / 1080f, 0.6f, 2f);
+        float s = Mathf.Clamp(Screen.height / 900f, 0.6f, 2f);
         DrawPosition(s);
         DrawTime(s);
         DrawSpeed(s);
