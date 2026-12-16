@@ -97,7 +97,6 @@ public class PoliceModeManager : MonoBehaviour
             r.enabled = false;
         }
         foreach (PoliceSpawner p in FindObjectsByType<PoliceSpawner>(FindObjectsSortMode.None)) p.enabled = false;
-        foreach (Minimap m in FindObjectsByType<Minimap>(FindObjectsSortMode.None)) m.enabled = false; // GLMinimap replaces it
 
         if (!RoundOver) GameState.StartGame();
     }
