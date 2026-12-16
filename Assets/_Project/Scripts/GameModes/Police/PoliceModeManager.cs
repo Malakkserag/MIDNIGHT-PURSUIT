@@ -145,12 +145,24 @@ public class PoliceModeManager : MonoBehaviour
             if (d < best) { best = d; next = c; }
         }
         if (next == null) yield break;
+        // Use a spot the fleeing car itself drove through (so it is on the road for sure), about
+        // 'respawnBehind' metres back along its trail, and only if the car body fits there in the open.
         Vector3 target = next.transform.position;
-        Vector3 spot = target - next.transform.forward * respawnBehind;
-        if (UnityEngine.AI.NavMesh.SamplePosition(spot, out UnityEngine.AI.NavMeshHit hit, 10f, UnityEngine.AI.NavMesh.AllAreas)) spot = hit.position;
-        else spot = target - next.transform.forward * respawnBehind;
-        Vector3 look = target - spot; look.y = 0f;
-        Quaternion rot = look.sqrMagnitude > 0.01f ? Quaternion.LookRotation(look.normalized) : next.transform.rotation;
+        Vector3 spot = Vector3.zero; Quaternion rot = Quaternion.identity; bool found = false;
+        if (trails.TryGetValue(next, out List<Vector3> trail))
+        {
+            for (int i = trail.Count - 1; i >= 0; i--)
+            {
+                float d = Vector3.Distance(trail[i], target);
+                if (d < respawnBehind * 0.6f) continue;
+                Vector3 look = target - trail[i]; look.y = 0f;
+                Quaternion r = look.sqrMagnitude > 0.01f ? Quaternion.LookRotation(look.normalized) : next.transform.rotation;
+                if (!FleeingCarSpawner.IsOpenRoad(trail[i], r)) continue;
+                spot = trail[i]; rot = r; found = true;
+                if (d >= respawnBehind) break;
+            }
+        }
+        if (!found) yield break; // nowhere safe yet: stay where we are rather than land inside a building
         Rigidbody rb = player.GetComponent<Rigidbody>();
         if (rb != null)
         {
@@ -186,6 +198,7 @@ public class PoliceModeManager : MonoBehaviour
         if (RoundOver || !GameState.IsPlaying) return;
 
         if (!targetAnnounced && TargetReached) { targetAnnounced = true; targetReachedAt = Time.time; }
+        RecordTrails();
         CheckTimePickups();
         TimeLeft -= Time.deltaTime;
         if (TimeLeft <= 0f) EndRound();
@@ -216,6 +229,25 @@ public class PoliceModeManager : MonoBehaviour
         foreach (Pickup p in FindObjectsByType<Pickup>(FindObjectsSortMode.None))
         {
             if (p.Type == Pickup.Kind.Time && !p.Collected) timePickups[p] = p.transform.position;
+        }
+    }
+
+    // Where each fleeing car has been (one point every 0.25 s, last ~15 s): respawn spots that are surely on the road.
+    private readonly Dictionary<FleeingCar, List<Vector3>> trails = new Dictionary<FleeingCar, List<Vector3>>();
+    private float nextTrailSample;
+
+    private void RecordTrails()
+    {
+        if (spawner == null || Time.time < nextTrailSample) return;
+        nextTrailSample = Time.time + 0.25f;
+        foreach (FleeingCar c in spawner.Cars)
+        {
+            if (c == null || c.IsArrested) continue;
+            if (!trails.TryGetValue(c, out List<Vector3> t)) trails[c] = t = new List<Vector3>();
+            Vector3 p = c.transform.position;
+            if (t.Count > 0 && (t[t.Count - 1] - p).sqrMagnitude < 4f) continue; // only when it moved 2 m+
+            t.Add(p);
+            if (t.Count > 60) t.RemoveAt(0);
         }
     }
 

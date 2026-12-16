@@ -122,6 +122,19 @@ public class FleeingCarSpawner : MonoBehaviour
         return false;
     }
 
+    /// <summary>
+    /// True if a car can stand here: open sky above (not inside a building or under a roof) and no
+    /// wall/object where the car body would be. The NavMesh also covers some building floors, so a
+    /// NavMesh point alone is not enough.
+    /// </summary>
+    public static bool IsOpenRoad(Vector3 p, Quaternion rot)
+    {
+        if (Physics.Raycast(p + Vector3.up * 2.5f, Vector3.up, 40f, ~0, QueryTriggerInteraction.Ignore)) return false;
+        foreach (Collider c in Physics.OverlapBox(p + Vector3.up * 1.1f, new Vector3(1.3f, 0.7f, 2.6f), rot, ~0, QueryTriggerInteraction.Ignore))
+            if (c.GetComponentInParent<SimpleCarController>() == null) return false;
+        return true;
+    }
+
     [Tooltip("Cars to arrest are kept at least this far apart (m).")]
     [SerializeField] private float minGapBetweenCars = 60f;
     private Vector3[] navTriCentres;
@@ -153,6 +166,8 @@ public class FleeingCarSpawner : MonoBehaviour
                 if (c != null && Vector3.Distance(c.transform.position, p) < gap) { free = false; break; }
             if (!free) continue;
             if (!UnityEngine.AI.NavMesh.SamplePosition(p, out UnityEngine.AI.NavMeshHit hit, 3f, UnityEngine.AI.NavMesh.AllAreas)) continue;
+            Vector3 awayDir = player != null ? hit.position - player.position : Vector3.forward; awayDir.y = 0f;
+            if (!IsOpenRoad(hit.position, awayDir.sqrMagnitude > 0.01f ? Quaternion.LookRotation(awayDir) : Quaternion.identity)) continue;
             pos = hit.position + Vector3.up * 0.5f;
             Vector3 away = player != null ? pos - player.position : Random.insideUnitSphere;
             away.y = 0f;
@@ -175,6 +190,7 @@ public class FleeingCarSpawner : MonoBehaviour
             foreach (FleeingCar c in Cars)
                 if (c != null && (c.transform.position - hit.position).sqrMagnitude < 64f) { free = false; break; }
             if (!free || (player != null && Vector3.Distance(hit.position, player.position) < 20f)) continue;
+            if (!IsOpenRoad(hit.position, Quaternion.LookRotation(dir.sqrMagnitude > 0.01f ? dir.normalized : from.forward))) continue;
             pos = hit.position + Vector3.up * 0.5f;
             rot = dir.sqrMagnitude > 0.01f ? Quaternion.LookRotation(dir.normalized) : from.rotation;
             return true;

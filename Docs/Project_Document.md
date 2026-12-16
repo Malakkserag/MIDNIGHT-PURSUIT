@@ -641,6 +641,9 @@ Adham built the fourth mode, **"You are the Police"**: the roles of the Chase ar
 - The police car was too slow to catch the cars, so in this mode its top speed is **~310 km/h** (the other modes use 180 km/h) with a stronger launch. `SimpleCarController.SetPlayerSpeed` changes it only for this mode.
 - **Back into the chase after an arrest:** 1.5 s after "ARRESTED!", the police car is moved **25 m behind the nearest car still running**, on the road NavMesh, facing it, with its speed reset. There is no long drive across the city between two arrests.
 - The "CARS ON THE RUN" line under the minimap was removed. The pink squares on the minimap are enough.
+- **Bug: the police car respawned inside a building.** The baked NavMesh also covers some building floors, so a NavMesh point is not always a road. Two fixes:
+  1. Each fleeing car leaves a **trail** (a point every 0.25 s once it has moved 2 m, the last ~15 s). The police car respawns on this trail, about 25 m behind the car, because the car really drove there.
+  2. A spot is only accepted if it is **open road**: a raycast straight up must hit nothing (no roof above), and `Physics.OverlapBox` the size of the car must touch nothing but cars. New cars to arrest are checked the same way, so they can't spawn inside buildings either. If no safe spot is found, the police car stays where it is.
 
 
 ### 6.22 XP for the Chase and the Knockout
