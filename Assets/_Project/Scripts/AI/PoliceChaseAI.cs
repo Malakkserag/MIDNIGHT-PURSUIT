@@ -136,7 +136,12 @@ public class PoliceChaseAI : MonoBehaviour
         Vector3 lead = targetRb != null ? targetRb.linearVelocity * Mathf.Clamp(distance / 20f, 0f, 0.6f) : Vector3.zero;
         // Only drive straight at the player when nothing is in between. A wall/hedge between us
         // means: follow the road path around it instead of pushing into the wall forever.
-        bool closeRange = distance < directChaseDistance && HasLineOfSight();
+        bool closeRange = distance < Mathf.Max(directChaseDistance, 45f) && HasLineOfSight();
+        // Two kinds of police (by car): "rammers" drive straight into the player, "cutters" aim further
+        // ahead to get in front and block. Without this they all matched the player's speed and
+        // drove in a neat line next to them.
+        bool cutter = (GetInstanceID() & 1) == 0;
+        if (closeRange) lead *= cutter ? 2.2f : 0.3f;
         Vector3 aimPoint = closeRange ? target.position + lead : NextPathPoint();
         Vector3 toAim = aimPoint - transform.position;
         toAim.y = 0f;
@@ -238,9 +243,17 @@ public class PoliceChaseAI : MonoBehaviour
         }
         else if (closeRange)
         {
-            // Ram: full throttle at the player, no corner braking.
+            // Ram: full throttle at the player, no corner braking, and a little faster than the
+            // player so it can actually hit them instead of sitting next to them.
+            car.SetMaxSpeed(maxSpeed * Mathf.Max(boost, 1.2f) * WantedSpeedMultiplier);
+            // Side by side (player at our side, close)? Slam the wheel towards them.
+            if (distance < 12f && Mathf.Abs(playerAngle) > 25f && Mathf.Abs(playerAngle) < 110f)
+            {
+                steer = Mathf.Sign(playerAngle);
+                Status = "Side slam";
+            }
+            else Status = cutter ? "Cutting in front" : "Ramming player";
             car.SetInput(1f, steer, false);
-            Status = "Ramming player";
         }
         else
         {

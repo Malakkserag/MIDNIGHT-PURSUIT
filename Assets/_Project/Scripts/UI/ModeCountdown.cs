@@ -17,6 +17,10 @@ public class ModeCountdown : MonoBehaviour
     /// <summary>True while a countdown is running (the game is frozen).</summary>
     public static bool Running { get; private set; }
 
+    /// <summary>True during the countdown and while GO! is on screen (other messages wait for it).</summary>
+    public static bool Showing => Running || Time.unscaledTime < lastGoUntil;
+    private static float lastGoUntil = -1f;
+
     private float remaining = -1f;
     private float goUntil = -1f;
     private int lastBeep;
@@ -56,6 +60,7 @@ public class ModeCountdown : MonoBehaviour
             Running = false;
             Time.timeScale = 1f;
             goUntil = Time.unscaledTime + 1f;
+            lastGoUntil = goUntil;
             Beep(true);
         }
     }

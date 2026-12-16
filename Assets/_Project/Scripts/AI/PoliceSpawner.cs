@@ -104,6 +104,7 @@ public class PoliceSpawner : MonoBehaviour
         if (nearest == float.MaxValue) return;
 
         if (nearest > rearmDistance) warningArmed = true;
+        if (ModeCountdown.Showing) return; // don't cover the 3-2-1-GO!
         if (warningArmed && nearest < warnDistance && Time.time - lastWarning > 6f)
         {
             warningArmed = false;
