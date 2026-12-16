@@ -93,6 +93,7 @@ public class PoliceChaseAI : MonoBehaviour
 
     private void Awake()
     {
+        startDelay = Mathf.Min(startDelay, 0.5f); // the 3-2-1-GO! countdown is the head start now
         car = GetComponent<SimpleCarController>();
         car.PlayerControlled = false;
         // Every police car is faster than the player, even with nitro (player: 180 km/h, ~260 with nitro).
@@ -156,7 +157,7 @@ public class PoliceChaseAI : MonoBehaviour
         float wallBrake = AvoidWalls(ref steer);
 
         // Catch-up: the further behind, the faster (up to catchUpBoost x normal top speed).
-        float boost = Mathf.Lerp(1f, catchUpBoost, Mathf.InverseLerp(40f, 150f, distance));
+        float boost = Mathf.Lerp(1f, Mathf.Max(catchUpBoost, 1.6f), Mathf.InverseLerp(20f, 100f, distance));
         car.SetMaxSpeed(maxSpeed * boost * WantedSpeedMultiplier);
 
         float gap = BodyGap();
@@ -189,7 +190,16 @@ public class PoliceChaseAI : MonoBehaviour
         {
             noProgressTimer += Time.fixedDeltaTime;
         }
-        if (noProgressTimer > respawnAfter && distance > respawnMinDistance && TryRespawnBehindTarget())
+        // PRESSURE: a police car that is far away for a few seconds is brought back behind the player,
+        // so the chase never goes quiet (before, nobody came near the player for 30 s at the start).
+        farTimer = distance > 90f ? farTimer + Time.fixedDeltaTime : 0f;
+        if (farTimer > 3f && TryRespawnBehindTarget(farTimer > 6f))
+        {
+            farTimer = 0f; noProgressTimer = 0f; bestDistance = float.MaxValue;
+            Status = "Back on the player's tail";
+            return;
+        }
+        if (noProgressTimer > Mathf.Min(respawnAfter, 2.5f) && distance > 50f && TryRespawnBehindTarget(false))
         {
             noProgressTimer = 0f;
             bestDistance = float.MaxValue;
@@ -206,7 +216,7 @@ public class PoliceChaseAI : MonoBehaviour
         toPlayer.y = 0f;
         float playerAngle = Vector3.SignedAngle(transform.forward, toPlayer, Vector3.up);
         turnAroundCooldown -= Time.fixedDeltaTime;
-        bool playerBehind = distance < 30f && Mathf.Abs(playerAngle) > 100f && turnAroundCooldown <= 0f && HasLineOfSight();
+        bool playerBehind = distance < 60f && Mathf.Abs(playerAngle) > 100f && turnAroundCooldown <= 0f && HasLineOfSight();
 
         if (turningAround)
         {
@@ -219,7 +229,7 @@ public class PoliceChaseAI : MonoBehaviour
             if (Mathf.Abs(playerAngle) < 50f || turnAroundTimer <= 0f || BlockedBehind())
             {
                 turningAround = false;
-                turnAroundCooldown = 3f;
+                turnAroundCooldown = 1.2f;
             }
         }
         else if (playerBehind && !nearTarget)
@@ -355,9 +365,12 @@ public class PoliceChaseAI : MonoBehaviour
 
     private bool HasPath =>path != null && path.corners.Length >= 2;
 
-    private bool TryRespawnBehindTarget()
+    private float farTimer;
+
+    /// <param name="anywhere">Waited too long: also accept spots the camera can see and partial road paths.</param>
+    private bool TryRespawnBehindTarget(bool anywhere = false)
     {
-        foreach (float back in new[] { 40f, 30f, 55f, 70f })
+        foreach (float back in new[] { 40f, 30f, 55f, 70f, 25f })
         {
             Vector3 guess = target.position - target.forward * back;
             if (!NavMesh.SamplePosition(guess, out NavMeshHit hit, 15f, NavMesh.AllAreas)) continue;
@@ -368,11 +381,11 @@ public class PoliceChaseAI : MonoBehaviour
             if (!NavMesh.SamplePosition(target.position, out NavMeshHit playerOnNav, 8f, NavMesh.AllAreas)) continue;
             var check = new NavMeshPath();
             if (!NavMesh.CalculatePath(hit.position, playerOnNav.position, NavMesh.AllAreas, check)
-                || check.status != NavMeshPathStatus.PathComplete) continue;
+                || (check.status != NavMeshPathStatus.PathComplete && !anywhere)) continue;
 
             // Don't pop into existence where the player can see it.
             Camera cam = Camera.main;
-            if (cam != null)
+            if (cam != null && !anywhere)
             {
                 Vector3 vp = cam.WorldToViewportPoint(hit.position);
                 if (vp.z > 0f && vp.x > 0f && vp.x < 1f && vp.y > 0f && vp.y < 1f) continue;

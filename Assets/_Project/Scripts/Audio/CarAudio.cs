@@ -31,12 +31,16 @@ public class CarAudio : MonoBehaviour
         if (isPolice)
         {
             siren = NewSource(ProcAudio.Siren, true);
-            siren.minDistance = 12f;
-            siren.maxDistance = 150f;
+            // Sirens carry far (a real siren is heard blocks away) and are partly 2D, so the chase is
+            // always audible even when the police are far (before, the siren faded out past 150 m).
+            siren.minDistance = 20f;
+            siren.maxDistance = 400f;
+            siren.spatialBlend = 0.6f;
             siren.Play();
             yelp = NewSource(ProcAudio.SirenYelp, true);
-            yelp.minDistance = 12f;
-            yelp.maxDistance = 150f;
+            yelp.minDistance = 20f;
+            yelp.maxDistance = 400f;
+            yelp.spatialBlend = 0.6f;
             yelp.volume = 0f;
             yelp.Play();
             police = GetComponent<PoliceChaseAI>();
@@ -61,6 +65,10 @@ public class CarAudio : MonoBehaviour
     private void Update()
     {
         if (engine == null) return;
+        // Keep every loop running (a source can stop when its object is disabled/re-enabled or after a scene change).
+        if (!engine.isPlaying) engine.Play();
+        if (siren != null && !siren.isPlaying) siren.Play();
+        if (yelp != null && !yelp.isPlaying) yelp.Play();
         // Speed → engine pitch, with a fake gearbox: the pitch climbs through each "gear" then drops a bit.
         float speed = Mathf.Abs(car.ForwardSpeed);
         float speed01 = Mathf.Clamp01(speed / 55f);

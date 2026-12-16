@@ -659,6 +659,12 @@ The Chase and the Knockout now give **XP** at the end of a run, shown on a green
 - **A harder Chase.** A new wanted star comes every **25 s** (it was 40 s), each star makes the police **8 %** faster (it was 6 %), and every star after the first brings **more police cars**: +1 at 2 and 3 stars, +2 at 4 and 5 stars ("+1 POLICE CAR" message).
 - **"Main Menu" from the pause menu** in the Race or Police scene used to reload that same scene, which started the mode again. It now loads the city scene, where the main menu is.
 - **The police drove in a line next to the player.** With the extra police cars they all matched the player's speed side by side and never hit. Now, when close, a police car gets 20 % more top speed to really catch up. There are two kinds of police, chosen per car: **rammers** aim straight at the player, and **cutters** aim far ahead of the player to get in front and block. A police car right beside the player **slams its wheel towards them** (side slam). Close range also starts at 45 m instead of 28 m.
+- **Nobody came near the player for the first 30 s.** Police cars could stay far away on a long road path, and the "respawn behind the player" only happened in strict cases. Now:
+  - There is a **pressure rule**: a police car more than 90 m away for 3 s is moved back behind the player, on the road. After 6 s it also accepts spots the camera can see.
+  - Catch-up speed starts at 20 m (up to 1.6× when far).
+  - The old 3 s start delay is gone (the countdown is the head start now).
+  - After a ram the police turn around faster (60 m range, 1.2 s cooldown), so they come back instead of "hit and run".
+- **The siren was heard for a second at the start and then never again.** The police were simply too far (the siren faded out at 150 m). Sirens now carry **400 m** and are partly 2D (`spatialBlend` 0.6), so the chase is always audible. `CarAudio` also restarts any engine or siren loop that has stopped.
 - The "POLICE IS COMING!!" message waits until the 3-2-1-GO! is gone, so the two don't overlap.
 - **Text turned into a white block under the mouse.** Unity's label style has its own *hover* text colour. Our outlined text draws the same label 8 times in black and once in colour, so under the mouse all 9 copies became white. Every style now uses the same colour for hover as for normal.
 
