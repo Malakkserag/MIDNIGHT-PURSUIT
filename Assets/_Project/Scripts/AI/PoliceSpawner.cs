@@ -25,7 +25,7 @@ public class PoliceSpawner : MonoBehaviour
     [SerializeField] private float rearmDistance = 80f;
 
     private bool spawned;
-    private bool warningArmed = true;
+    private bool warningArmed = false; // armed once the police have been far away: the warning is for police APPROACHING, not the start line-up
     private float lastWarning = -99f;
 
     private void Start()

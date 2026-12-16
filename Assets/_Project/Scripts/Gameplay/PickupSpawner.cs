@@ -85,7 +85,7 @@ public class PickupSpawner : MonoBehaviour
 
     private void OnGUI()
     {
-        if (toast == null || Time.time > toastUntil || GameState.Current != GameState.State.Playing) return;
+        if (toast == null || Time.time > toastUntil || GameState.Current != GameState.State.Playing || ModeCountdown.Showing) return;
         float s = Mathf.Clamp(Screen.height / 1080f, 0.6f, 2f);
         if (toastStyle == null)
         {

@@ -665,7 +665,7 @@ The Chase and the Knockout now give **XP** at the end of a run, shown on a green
   - The old 3 s start delay is gone (the countdown is the head start now).
   - After a ram the police turn around faster (60 m range, 1.2 s cooldown), so they come back instead of "hit and run".
 - **The siren was heard for a second at the start and then never again.** The police were simply too far (the siren faded out at 150 m). Sirens now carry **400 m** and are partly 2D (`spatialBlend` 0.6), so the chase is always audible. `CarAudio` also restarts any engine or siren loop that has stopped.
-- The "POLICE IS COMING!!" message waits until the 3-2-1-GO! is gone, so the two don't overlap.
+- **"POLICE IS COMING!!"** now only shows when police cars that were far away (80 m+) come close. It no longer shows at the start, where the police are lined up next to the player, and no message is drawn over the 3-2-1-GO!.
 - **Text turned into a white block under the mouse.** Unity's label style has its own *hover* text colour. Our outlined text draws the same label 8 times in black and once in colour, so under the mouse all 9 copies became white. Every style now uses the same colour for hover as for normal.
 
 ---
