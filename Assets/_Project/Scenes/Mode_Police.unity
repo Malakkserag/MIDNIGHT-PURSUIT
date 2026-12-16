@@ -230384,7 +230384,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e11e23bb1cd4bbb4c8784b6f0fe807b1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PoliceModeManager
-  roundSeconds: 180
+  roundSeconds: 60
   spawner: {fileID: 0}
   mainMenuScene: City_Chase
   addAudio: 1

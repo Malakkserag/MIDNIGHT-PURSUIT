@@ -632,6 +632,11 @@ Adham built the fourth mode, **"You are the Police"**: the roles of the Chase ar
 - The speedometer moved to the **bottom right** with the same neon look as the other modes.
 - **A target with bonus:** the mission is to arrest **4 cars** ("CAUGHT 2 / 4"). Reaching it shows "TARGET REACHED!", and the round goes on: every extra car counts as a **bonus** (+1, +2…). The results say **MISSION COMPLETE** or **MISSION FAILED**, and the best score counts all the cars.
 
+**Third play test.**
+- The round is now **1 minute** (3 minutes was too long for 4 cars).
+- The corner card was redrawn: **"WANTED CARS"** with four boxes that turn green one by one as you arrest them ("2 / 4"), and **"EXTRA CAUGHT: 0"** under it for the cars caught after the target. The number of cars still running moved under the minimap ("6 CARS ON THE RUN"), next to the pink squares it counts.
+- **XP on the results screen:** 100 XP for each wanted car, **250 XP for each extra car**, and 200 XP mission bonus when the 4 wanted cars are caught. The lines slide in one by one and the **TOTAL** counts up.
+
 ---
 
 ## 7. Code structure
