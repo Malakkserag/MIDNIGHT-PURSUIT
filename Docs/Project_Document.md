@@ -676,6 +676,12 @@ Everything below was added on top of the basic Police mode from 6.21: joining it
 
 **Harder.** The target is now **5 cars**, and the fleeing cars drive at up to ~170 km/h (they used to drive at ~145 km/h).
 
+![Police: GO! with 5 wanted cars](Screenshots/121_police_go.webp)
+![TARGET REACHED! with 5/5](Screenshots/122_police_target_reached_5.webp)
+![MISSION COMPLETE](Screenshots/123_police_mission_complete.webp)
+![MISSION FAILED](Screenshots/124_police_mission_failed.webp)
+
+
 ### 6.23 XP for the Chase and the Knockout
 
 The Chase and the Knockout now give **XP** at the end of a run, shown on a green card next to the results. Each line slides in, the **TOTAL** counts up, and the XP is added to the player's **career XP**. Career XP is kept in memory only, so it **starts again at level 1 every time the game starts** (every Play in Unity). It is reset with `RuntimeInitializeOnLoadMethod`, which also works when Unity skips the domain reload. Career XP gives a **level**: level 2 needs 1000 XP and every level after that needs 500 XP more ("LEVEL UP!" shows when a run crosses a level). One shared class, `XPReward`, builds the lines, saves the XP once and draws the card with `NeonUI`.
@@ -690,6 +696,11 @@ The Chase and the Knockout now give **XP** at the end of a run, shown on a green
 ### 6.24 One countdown for every mode, a harder Chase, and menu fixes
 
 - **3 - 2 - 1 - GO! everywhere.** Chantal's Race countdown (big Impact numbers that punch in, red - red - yellow then a green GO!, a low beep on each number and a high beep on GO, both generated in code) is now a shared component, `ModeCountdown`. In the Chase and the Police mode it starts whenever a run starts (PLAY, Retry, or a scene loaded from the mode select) and **freezes the game** with `Time.timeScale = 0` until GO, so the police, the fleeing cars and the timers all wait. It runs on unscaled time, and the pause menu still works during it. The Knockout keeps its own countdown logic but now uses the same look and beeps.
+
+![Chase: the countdown](Screenshots/118_chase_countdown.webp)
+![Chase: GO!](Screenshots/119_chase_go.webp)
+![Knockout: the same countdown look](Screenshots/120_knockout_countdown.webp)
+
 - **A harder Chase.** A new wanted star comes every **25 s** (it was 40 s), each star makes the police **8 %** faster (it was 6 %), and every star after the first brings **more police cars**: +1 at 2 and 3 stars, +2 at 4 and 5 stars ("+1 POLICE CAR" message).
 - **"Main Menu" from the pause menu** in the Race or Police scene used to reload that same scene, which started the mode again. It now loads the city scene, where the main menu is.
 - **The police drove in a line next to the player.** With the extra police cars they all matched the player's speed side by side and never hit. Now, when close, a police car gets 20 % more top speed to really catch up. There are two kinds of police, chosen per car: **rammers** aim straight at the player, and **cutters** aim far ahead of the player to get in front and block. A police car right beside the player **slams its wheel towards them** (side slam). Close range also starts at 45 m instead of 28 m.
@@ -737,7 +748,13 @@ The Chase and the Knockout now give **XP** at the end of a run, shown on a green
 
 - **Calm traffic.** Traffic cars used to pick destinations in any direction, so they made U-turns, weaved and drove back the way they came. Now each picks a far destination (150–300 m) inside a narrow cone ahead (±25°, ±60° if nothing is found), and only takes a route whose first stretch goes the way it is already facing. Traffic drives straight along the road.
 - **Bigger UI.** The menus, cards and HUD looked small and left a lot of empty screen. All our neon UI is sized from the screen height. The reference height went from 1080 px to 900 px, so everything is drawn **20 % bigger** at any resolution. The built game already starts in full-screen (Player Settings → Fullscreen Window).
+
+![The main menu with the bigger UI](Screenshots/116_main_menu_bigger_ui.webp)
+
 - **Mode order.** The mode select now lists **Chase, Knockout, Race, You are the Police**, so the Knockout comes second.
+
+![The mode select in the new order](Screenshots/117_mode_select_new_order.webp)
+
 - **Text turned into a white block under the mouse.** Unity's label style has its own *hover* text colour. Our outlined text draws the same label 8 times in black and once in colour, so under the mouse all 9 copies became white. Every style now uses the same colour for hover as for normal.
 
 ---
