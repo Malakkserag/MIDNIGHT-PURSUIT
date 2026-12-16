@@ -663,7 +663,7 @@ Everything below was added on top of the basic Police mode from 6.21: joining it
 
 ### 6.23 XP for the Chase and the Knockout
 
-The Chase and the Knockout now give **XP** at the end of a run, shown on a green card next to the results. Each line slides in, the **TOTAL** counts up, and the XP is added to the player's **career XP** (saved with `PlayerPrefs`). Career XP gives a **level**: level 2 needs 1000 XP and every level after that needs 500 XP more ("LEVEL UP!" shows when a run crosses a level). One shared class, `XPReward`, builds the lines, saves the XP once and draws the card with `NeonUI`.
+The Chase and the Knockout now give **XP** at the end of a run, shown on a green card next to the results. Each line slides in, the **TOTAL** counts up, and the XP is added to the player's **career XP**. Career XP is kept in memory only, so it **starts again at level 1 every time the game starts** (every Play in Unity). It is reset with `RuntimeInitializeOnLoadMethod`, which also works when Unity skips the domain reload. Career XP gives a **level**: level 2 needs 1000 XP and every level after that needs 500 XP more ("LEVEL UP!" shows when a run crosses a level). One shared class, `XPReward`, builds the lines, saves the XP once and draws the card with `NeonUI`.
 - **Chase:** 10 XP per second escaped, +300 XP for a new record.
 - **Knockout:** 500 / 300 / 200 XP for 1st / 2nd / 3rd place (100 XP otherwise), +150 XP if the car is still on the platform at the end.
 

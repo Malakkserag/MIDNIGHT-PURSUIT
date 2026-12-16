@@ -3,15 +3,21 @@ using UnityEngine;
 
 /// <summary>
 /// XP for the Chase and the Knockout. A mode builds a list of lines ("ESCAPE TIME 42s  +420 XP"),
-/// calls Award() once when the run ends (adds the total to the player's saved career XP), and the
+/// calls Award() once when the run ends (adds the total to the session's XP), and the
 /// result screen draws the lines with DrawPanel(): they slide in one by one, then the TOTAL counts up.
 /// </summary>
 public class XPReward
 {
-    private const string CareerKey = "MidnightPursuit.CareerXP";
+    /// <summary>All XP earned in this session, in every mode. Kept in memory only: it starts again from
+    /// level 1 every time the game starts (every Play in Unity).</summary>
+    public static int CareerXP { get; private set; }
 
-    /// <summary>All XP earned so far, in every mode (saved with PlayerPrefs).</summary>
-    public static int CareerXP => PlayerPrefs.GetInt(CareerKey, 0);
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnStart()
+    {
+        CareerXP = 0;
+        PlayerPrefs.DeleteKey("MidnightPursuit.CareerXP"); // the old saved value from earlier builds
+    }
 
     /// <summary>Level from career XP: every level needs 500 XP more than the one before.</summary>
     public static int Level(int xp)
@@ -38,8 +44,7 @@ public class XPReward
         if (awarded) return;
         awarded = true;
         levelBefore = Level(CareerXP);
-        PlayerPrefs.SetInt(CareerKey, CareerXP + Total);
-        PlayerPrefs.Save();
+        CareerXP += Total;
         levelAfter = Level(CareerXP);
     }
 
