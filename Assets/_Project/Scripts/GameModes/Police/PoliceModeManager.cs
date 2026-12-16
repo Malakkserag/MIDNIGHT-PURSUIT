@@ -97,6 +97,14 @@ public class PoliceModeManager : MonoBehaviour
             r.enabled = false;
         }
         foreach (PoliceSpawner p in FindObjectsByType<PoliceSpawner>(FindObjectsSortMode.None)) p.enabled = false;
+        // Only the cars to arrest drive in this mode: no traffic (it was hard to tell which car to chase)
+        // and no wanted stars (they belong to the Chase).
+        if (!addTraffic)
+        {
+            foreach (TrafficManager t in FindObjectsByType<TrafficManager>(FindObjectsSortMode.None)) Destroy(t);
+            foreach (TrafficCar t in FindObjectsByType<TrafficCar>(FindObjectsSortMode.None)) Destroy(t.gameObject);
+        }
+        foreach (WantedSystem w in FindObjectsByType<WantedSystem>(FindObjectsSortMode.None)) Destroy(w);
 
         if (!RoundOver) GameState.StartGame();
     }
@@ -168,13 +176,20 @@ public class PoliceModeManager : MonoBehaviour
         if (RoundOver) { DrawEndScreen(); return; }
         float sc = NeonUI.Scale;
 
-        // Top-left neon card: time, cars caught, speed.
-        int secs = Mathf.CeilToInt(TimeLeft);
+        // Top centre: "TIME LEFT" + big neon timer, like the Chase and the Race (red + pulsing in the last 10 s).
+        float cx = Screen.width / 2f, tw = 600 * sc;
+        NeonUI.Outlined(new Rect(cx - tw / 2, 14 * sc, tw, 28 * sc), "TIME LEFT", NeonUI.Head(22), NeonUI.Yellow, 2f);
+        Color timeCol = TimeLeft <= 10f ? Color.Lerp(NeonUI.Red, Color.white, Mathf.PingPong(Time.time * 4f, 1f)) : NeonUI.Cyan;
+        string timeText = TimeLeft >= 60f ? $"{(int)(TimeLeft / 60f)}:{TimeLeft % 60f:00.0}" : $"{TimeLeft:0.0}s";
+        NeonUI.Outlined(new Rect(cx - tw / 2, 38 * sc, tw, 72 * sc), timeText, NeonUI.Head(64), timeCol, 3f);
+
+        // Top-left neon card: cars caught, cars still running, speed.
         Rect card = new Rect(20 * sc, 20 * sc, 280 * sc, 150 * sc);
-        NeonUI.Card(card, NeonUI.Cyan);
-        Color timeCol = TimeLeft <= 10f ? NeonUI.Red : Color.white;
-        NeonUI.Outlined(new Rect(card.x + 18 * sc, card.y + 14 * sc, 250 * sc, 40 * sc), $"TIME  {secs / 60}:{secs % 60:00}", NeonUI.Head(32, TextAnchor.MiddleLeft), timeCol);
-        NeonUI.Outlined(new Rect(card.x + 18 * sc, card.y + 58 * sc, 250 * sc, 36 * sc), $"CAUGHT  {CarsCaught}", NeonUI.Head(28, TextAnchor.MiddleLeft), NeonUI.Yellow);
+        NeonUI.Card(card, NeonUI.Pink);
+        int left = 0;
+        if (spawner != null) foreach (FleeingCar f in spawner.Cars) if (f != null && !f.IsArrested) left++;
+        NeonUI.Outlined(new Rect(card.x + 18 * sc, card.y + 14 * sc, 250 * sc, 40 * sc), $"CAUGHT  {CarsCaught}", NeonUI.Head(32, TextAnchor.MiddleLeft), NeonUI.Yellow);
+        NeonUI.Outlined(new Rect(card.x + 18 * sc, card.y + 58 * sc, 250 * sc, 36 * sc), $"WANTED  {left}", NeonUI.Head(28, TextAnchor.MiddleLeft), NeonUI.Pink);
         float kmh = playerCar != null ? Mathf.Abs(playerCar.ForwardSpeed) * 3.6f : 0f;
         NeonUI.Outlined(new Rect(card.x + 18 * sc, card.y + 100 * sc, 250 * sc, 34 * sc), $"{kmh:0} KM/H", NeonUI.Head(24, TextAnchor.MiddleLeft), NeonUI.Cyan);
 

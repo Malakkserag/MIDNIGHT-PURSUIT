@@ -620,6 +620,12 @@ Adham built the fourth mode, **"You are the Police"**: the roles of the Chase ar
 - `FleeingCar` is not treated as the player by the scripts that look for the player (skins, wanted system, minimap, speed lines).
 - His HUD and end screen were redrawn with **`NeonUI`**: a neon card for the time / cars caught / speed, an ARREST bar that turns from cyan to pink (and glows when it is almost full), a big "ARRESTED!" title, and a results screen with the same backdrop and buttons as the Race and the Knockout.
 
+**Changes after the first play test.** With one fleeing car among many traffic cars it was hard to tell which car to chase, so:
+- **Six cars to arrest** drive at the same time. When one is arrested a new one replaces it. The scene has only four spawn points, so the extra cars are placed on a free spot of the road **NavMesh** (`NavMesh.SamplePosition`) near a spawn point, never on top of another car or next to the player.
+- **No traffic and no wanted stars** in this mode: the only other cars on the road are the ones to arrest.
+- The cars to arrest are **pulsing pink squares on the GL minimap**, and stay on its rim when they are far away. The arrow and the ARREST bar follow the **nearest** one.
+- The **timer moved to the top centre** ("TIME LEFT", big neon digits, red and pulsing in the last 10 s), like the other modes. The corner card now shows CAUGHT, WANTED (cars still running) and the speed.
+
 ---
 
 ## 7. Code structure
