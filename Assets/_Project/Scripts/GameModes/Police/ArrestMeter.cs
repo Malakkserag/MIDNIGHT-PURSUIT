@@ -20,7 +20,7 @@ public class ArrestMeter : MonoBehaviour
     [Tooltip("Max gap (m) between the two car bodies that counts as touching.")]
     [SerializeField] private float touchGap = 0.25f;
     [Tooltip("Seconds of contact needed for a full meter.")]
-    [SerializeField] private float arrestTime = 1.5f;
+    [SerializeField] private float arrestTime = 0.5f;
     [Tooltip("Gap (m) that counts as 'staying close'.")]
     [SerializeField] private float closeDistance = 8f;
     [Tooltip("Fill speed while close but not touching (0.4 = 40% of the contact speed).")]

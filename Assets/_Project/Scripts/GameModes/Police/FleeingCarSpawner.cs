@@ -79,11 +79,16 @@ public class FleeingCarSpawner : MonoBehaviour
 
     private void SpawnNext()
     {
-        Transform point = ChooseSpawnPoint();
-        if (point == null) return;
-        Vector3 pos = point.position; Quaternion rot = point.rotation;
-        // More cars than spawn points: put this one further along the road on the NavMesh.
-        if (Occupied(point) && !FreeRoadSpot(point, ref pos, ref rot)) return;
+        // Spread the cars over the whole city: a random spot on the road NavMesh, at a fair distance
+        // from the player and far from the other cars (so they don't bunch up behind each other).
+        Vector3 pos; Quaternion rot;
+        if (!RandomRoadSpot(out pos, out rot))
+        {
+            Transform point = ChooseSpawnPoint();
+            if (point == null) return;
+            pos = point.position; rot = point.rotation;
+            if (Occupied(point) && !FreeRoadSpot(point, ref pos, ref rot)) return;
+        }
         FleeingCar car = Instantiate(carPrefab, pos, rot);
         car.name = "FleeingCar";
         if (player != null) car.Target = player;
@@ -114,6 +119,46 @@ public class FleeingCarSpawner : MonoBehaviour
     {
         foreach (FleeingCar c in Cars)
             if (c != null && (c.transform.position - p.position).sqrMagnitude < 36f) return true;
+        return false;
+    }
+
+    [Tooltip("Cars to arrest are kept at least this far apart (m).")]
+    [SerializeField] private float minGapBetweenCars = 60f;
+    private Vector3[] navTriCentres;
+
+    /// <summary>A random triangle of the road NavMesh, 'minSpawnDistance'-'maxSpawnDistance' from the player and away from the other cars.</summary>
+    private bool RandomRoadSpot(out Vector3 pos, out Quaternion rot)
+    {
+        pos = Vector3.zero; rot = Quaternion.identity;
+        if (navTriCentres == null)
+        {
+            UnityEngine.AI.NavMeshTriangulation tri = UnityEngine.AI.NavMesh.CalculateTriangulation();
+            navTriCentres = new Vector3[tri.indices.Length / 3];
+            for (int i = 0; i < navTriCentres.Length; i++)
+                navTriCentres[i] = (tri.vertices[tri.indices[i * 3]] + tri.vertices[tri.indices[i * 3 + 1]] + tri.vertices[tri.indices[i * 3 + 2]]) / 3f;
+        }
+        if (navTriCentres.Length == 0) return false;
+        float minD = Mathf.Max(minSpawnDistance, 60f);
+        for (int attempt = 0; attempt < 200; attempt++)
+        {
+            Vector3 p = navTriCentres[Random.Range(0, navTriCentres.Length)];
+            if (player != null)
+            {
+                float d = Vector3.Distance(p, player.position);
+                if (d < minD || d > maxSpawnDistance) continue;
+            }
+            bool free = true;
+            float gap = attempt < 150 ? minGapBetweenCars : minGapBetweenCars * 0.4f; // relax if the map is crowded
+            foreach (FleeingCar c in Cars)
+                if (c != null && Vector3.Distance(c.transform.position, p) < gap) { free = false; break; }
+            if (!free) continue;
+            if (!UnityEngine.AI.NavMesh.SamplePosition(p, out UnityEngine.AI.NavMeshHit hit, 3f, UnityEngine.AI.NavMesh.AllAreas)) continue;
+            pos = hit.position + Vector3.up * 0.5f;
+            Vector3 away = player != null ? pos - player.position : Random.insideUnitSphere;
+            away.y = 0f;
+            rot = away.sqrMagnitude > 0.01f ? Quaternion.LookRotation(away.normalized) : Quaternion.identity;
+            return true;
+        }
         return false;
     }
 

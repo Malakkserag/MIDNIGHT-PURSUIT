@@ -35,6 +35,8 @@ public class PoliceModeManager : MonoBehaviour
     [SerializeField] private string mainMenuScene = GameModes.CityScene;
     [Tooltip("Seconds added to the round by the cyan TIME pickup.")]
     [SerializeField] private float timePickupSeconds = 5f;
+    [Tooltip("Cars to arrest to complete the mission. Catching more after that still counts (bonus).")]
+    [SerializeField] private int targetCars = 4;
 
     [Header("Shared systems to add (RaceHUD used to add these)")]
     [SerializeField] private bool addAudio = true;
@@ -112,7 +114,13 @@ public class PoliceModeManager : MonoBehaviour
     private void OnEnable() => ArrestMeter.AnyArrested += OnArrested;
     private void OnDisable() => ArrestMeter.AnyArrested -= OnArrested;
 
-    private void OnArrested(FleeingCar car) => arrestedAt = Time.time;
+    private float targetReachedAt = -100f;
+    private void OnArrested(FleeingCar car)
+    {
+        arrestedAt = Time.time;
+    }
+    private bool targetAnnounced;
+    private bool TargetReached => CarsCaught >= targetCars;
 
     private void Update()
     {
@@ -125,6 +133,7 @@ public class PoliceModeManager : MonoBehaviour
 
         if (RoundOver || !GameState.IsPlaying) return;
 
+        if (!targetAnnounced && TargetReached) { targetAnnounced = true; targetReachedAt = Time.time; }
         CheckTimePickups();
         TimeLeft -= Time.deltaTime;
         if (TimeLeft <= 0f) EndRound();
@@ -188,10 +197,21 @@ public class PoliceModeManager : MonoBehaviour
         NeonUI.Card(card, NeonUI.Pink);
         int left = 0;
         if (spawner != null) foreach (FleeingCar f in spawner.Cars) if (f != null && !f.IsArrested) left++;
-        NeonUI.Outlined(new Rect(card.x + 18 * sc, card.y + 14 * sc, 250 * sc, 40 * sc), $"CAUGHT  {CarsCaught}", NeonUI.Head(32, TextAnchor.MiddleLeft), NeonUI.Yellow);
+        // CAUGHT 2 / 4 until the target is reached, then green with the bonus count (+1, +2 ...).
+        string caught = TargetReached ? $"CAUGHT  {CarsCaught}  (+{CarsCaught - targetCars})" : $"CAUGHT  {CarsCaught} / {targetCars}";
+        NeonUI.Outlined(new Rect(card.x + 18 * sc, card.y + 14 * sc, 250 * sc, 40 * sc), caught, NeonUI.Head(32, TextAnchor.MiddleLeft), TargetReached ? NeonUI.Green : NeonUI.Yellow);
         NeonUI.Outlined(new Rect(card.x + 18 * sc, card.y + 58 * sc, 250 * sc, 36 * sc), $"WANTED  {left}", NeonUI.Head(28, TextAnchor.MiddleLeft), NeonUI.Pink);
+        NeonUI.Outlined(new Rect(card.x + 18 * sc, card.y + 100 * sc, 250 * sc, 34 * sc), TargetReached ? "TARGET DONE - BONUS!" : $"TARGET  {targetCars} CARS",
+            NeonUI.Head(20, TextAnchor.MiddleLeft), TargetReached ? NeonUI.Green : NeonUI.Muted);
+
+        // Speedometer bottom-right, the same as the Chase / Race / Knockout.
         float kmh = playerCar != null ? Mathf.Abs(playerCar.ForwardSpeed) * 3.6f : 0f;
-        NeonUI.Outlined(new Rect(card.x + 18 * sc, card.y + 100 * sc, 250 * sc, 34 * sc), $"{kmh:0} KM/H", NeonUI.Head(24, TextAnchor.MiddleLeft), NeonUI.Cyan);
+        Rect sp = new Rect(Screen.width - 330 * sc, Screen.height - 110 * sc, 300 * sc, 80 * sc);
+        NeonUI.Outlined(new Rect(sp.x, sp.y, sp.width - 80 * sc, sp.height), $"{kmh:0}", NeonUI.Head(72, TextAnchor.LowerRight), Color.white, 3f);
+        NeonUI.Outlined(new Rect(sp.xMax - 74 * sc, sp.y, 74 * sc, sp.height - 8 * sc), "KM/H", NeonUI.Head(22, TextAnchor.LowerLeft), NeonUI.Cyan, 1.5f);
+        float speed01 = Mathf.Clamp01(kmh / 260f);
+        NeonUI.Fill(new Rect(sp.x + 60 * sc, sp.yMax + 4 * sc, sp.width - 60 * sc, 5 * sc), new Color(1f, 1f, 1f, 0.15f));
+        NeonUI.Fill(new Rect(sp.x + 60 * sc, sp.yMax + 4 * sc, (sp.width - 60 * sc) * speed01, 5 * sc), Color.Lerp(NeonUI.Cyan, NeonUI.Pink, speed01));
 
         FleeingCar car = spawner != null ? spawner.CurrentCar : null;
 
@@ -207,7 +227,9 @@ public class PoliceModeManager : MonoBehaviour
 
         // ARRESTED! message.
         float since = Time.time - arrestedAt;
-        if (since < 2.5f)
+        if (Time.time - targetReachedAt < 3f)
+            NeonUI.Title(new Rect(0f, Screen.height * 0.24f, Screen.width, 150 * sc), "TARGET REACHED!", NeonUI.Yellow, NeonUI.Ease((Time.time - targetReachedAt) / 0.4f), 100f);
+        else if (since < 2.5f)
             NeonUI.Title(new Rect(0f, Screen.height * 0.24f, Screen.width, 150 * sc), "ARRESTED!", NeonUI.Green, NeonUI.Ease(since / 0.4f), 110f);
 
         // Arrow around the police car pointing at the fleeing car.
@@ -252,7 +274,8 @@ public class PoliceModeManager : MonoBehaviour
         // Same look as the Race / Knockout results: gradient backdrop, big title, neon card, buttons.
         float t = Time.unscaledTime - endedAt, sc = NeonUI.Scale, W = Screen.width, H = Screen.height;
         NeonUI.Backdrop(NeonUI.Appear(t, 0f, 0.4f));
-        NeonUI.Title(new Rect(0, H * 0.12f, W, 130 * sc), "TIME'S UP!", NeonUI.Cyan, NeonUI.Appear(t, 0.05f, 0.45f), 96f);
+        bool won = finalCaught >= targetCars;
+        NeonUI.Title(new Rect(0, H * 0.12f, W, 130 * sc), won ? "MISSION COMPLETE!" : "MISSION FAILED", won ? NeonUI.Green : NeonUI.Red, NeonUI.Appear(t, 0.05f, 0.45f), 96f);
         NeonUI.Outlined(new Rect(0, H * 0.12f + 124 * sc, W, 34 * sc), "YOU ARE THE POLICE  -  RESULTS", NeonUI.Head(24),
             NeonUI.WithA(NeonUI.Muted, NeonUI.Appear(t, 0.2f)), 1.5f);
 
@@ -260,8 +283,8 @@ public class PoliceModeManager : MonoBehaviour
         Rect card = new Rect((W - 460 * sc) / 2f, H * 0.38f, 460 * sc, 200 * sc);
         if (newBest) NeonUI.Glow(card, NeonUI.Yellow, a);
         NeonUI.Card(card, NeonUI.Pink, a);
-        NeonUI.Outlined(new Rect(card.x, card.y + 24 * sc, card.width, 60 * sc), $"CARS CAUGHT  {finalCaught}", NeonUI.Head(44), NeonUI.WithA(NeonUI.Yellow, a), 3f);
-        NeonUI.Outlined(new Rect(card.x, card.y + 92 * sc, card.width, 36 * sc), $"BEST  {PoliceScore.Best}", NeonUI.Head(28), NeonUI.WithA(Color.white, a));
+        NeonUI.Outlined(new Rect(card.x, card.y + 24 * sc, card.width, 60 * sc), $"CARS CAUGHT  {finalCaught} / {targetCars}", NeonUI.Head(44), NeonUI.WithA(NeonUI.Yellow, a), 3f);
+        NeonUI.Outlined(new Rect(card.x, card.y + 92 * sc, card.width, 36 * sc), won && finalCaught > targetCars ? $"BONUS  +{finalCaught - targetCars}    BEST  {PoliceScore.Best}" : $"BEST  {PoliceScore.Best}", NeonUI.Head(28), NeonUI.WithA(Color.white, a));
         if (newBest)
             NeonUI.Outlined(new Rect(card.x, card.y + 138 * sc, card.width, 36 * sc), "NEW RECORD!", NeonUI.Head(28), NeonUI.WithA(NeonUI.Green, a));
 

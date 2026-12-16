@@ -626,6 +626,12 @@ Adham built the fourth mode, **"You are the Police"**: the roles of the Chase ar
 - The cars to arrest are **pulsing pink squares on the GL minimap**, and stay on its rim when they are far away. The arrow and the ARREST bar follow the **nearest** one.
 - The **timer moved to the top centre** ("TIME LEFT", big neon digits, red and pulsing in the last 10 s), like the other modes. The corner card now shows CAUGHT, WANTED (cars still running) and the speed.
 
+**Second play test.**
+- New cars appeared close behind other cars, so the spawner now picks a **random triangle of the road NavMesh** (`NavMesh.CalculateTriangulation`) that is 60–250 m from the player and at least 60 m from every other car to arrest. The cars are spread over the whole city.
+- The ARREST meter now fills in **0.5 s** of contact (it was 3 s), so a good ram is enough.
+- The speedometer moved to the **bottom right** with the same neon look as the other modes.
+- **A target with bonus:** the mission is to arrest **4 cars** ("CAUGHT 2 / 4"). Reaching it shows "TARGET REACHED!", and the round goes on: every extra car counts as a **bonus** (+1, +2…). The results say **MISSION COMPLETE** or **MISSION FAILED**, and the best score counts all the cars.
+
 ---
 
 ## 7. Code structure

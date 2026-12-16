@@ -404,7 +404,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ArrestMeter
   touchGap: 0.25
-  arrestTime: 3
+  arrestTime: 0.5
   closeDistance: 8
   closeFillRate: 0.4
   drainRate: 0.35
