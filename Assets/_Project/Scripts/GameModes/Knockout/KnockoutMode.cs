@@ -626,7 +626,7 @@ public class KnockoutMode : MonoBehaviour
     {
         if (phase == Phase.Off) return;
         BuildStyles();
-        float s = Mathf.Clamp(Screen.height / 1080f, 0.6f, 2f);
+        float s = Mathf.Clamp(Screen.height / 900f, 0.6f, 2f);
         big.fontSize = Mathf.RoundToInt(140 * s);
         mid.fontSize = Mathf.RoundToInt(44 * s);
         small.fontSize = Mathf.RoundToInt(26 * s);

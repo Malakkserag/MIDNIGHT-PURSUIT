@@ -249,7 +249,7 @@ public class RaceManager : MonoBehaviour
             Font font = Font.CreateDynamicFontFromOSFont(new[] { "Impact", "Arial Black", "Arial" }, 160);
             countStyle = new GUIStyle(GUI.skin.label) { font = font, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow };
         }
-        float s = Mathf.Clamp(Screen.height / 1080f, 0.6f, 2f);
+        float s = Mathf.Clamp(Screen.height / 900f, 0.6f, 2f);
         // Starts big and shrinks quickly into place.
         float scale = Mathf.Lerp(1.6f, 1f, Mathf.Clamp01(pop * 4f));
         countStyle.fontSize = Mathf.RoundToInt(180 * s * scale);

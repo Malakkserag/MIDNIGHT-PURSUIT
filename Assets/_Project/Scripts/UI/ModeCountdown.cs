@@ -101,7 +101,7 @@ public class ModeCountdown : MonoBehaviour
             Font font = Font.CreateDynamicFontFromOSFont(new[] { "Impact", "Arial Black", "Arial" }, 160);
             style = new GUIStyle(GUI.skin.label) { font = font, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow };
         }
-        float s = Mathf.Clamp(Screen.height / 1080f, 0.6f, 2f);
+        float s = Mathf.Clamp(Screen.height / 900f, 0.6f, 2f);
         float scale = Mathf.Lerp(1.6f, 1f, Mathf.Clamp01(pop * 4f));
         style.fontSize = Mathf.RoundToInt(180 * s * scale);
         Rect r = new Rect(0f, Screen.height * 0.25f, Screen.width, 260f * s);

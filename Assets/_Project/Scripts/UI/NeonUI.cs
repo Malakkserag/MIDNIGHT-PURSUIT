@@ -23,7 +23,7 @@ public static class NeonUI
     private static GUIStyle head, text, primary, secondary;
 
     /// <summary>UI scale for the current window height (1 at 1080p).</summary>
-    public static float Scale => Mathf.Clamp(Screen.height / 1080f, 0.6f, 2f);
+    public static float Scale => Mathf.Clamp(Screen.height / 900f, 0.6f, 2f);
 
     public static Font Headline =>
         headline != null ? headline : headline = Font.CreateDynamicFontFromOSFont(new[] { "Impact", "Arial Black", "Arial" }, 64);

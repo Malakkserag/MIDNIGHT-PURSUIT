@@ -736,6 +736,7 @@ The Chase and the Knockout now give **XP** at the end of a run, shown on a green
 ![The helicopter tracking the player](Screenshots/115_chase_helicopter.webp)
 
 - **Calm traffic.** Traffic cars used to pick destinations in any direction, so they made U-turns, weaved and drove back the way they came. Now each picks a far destination (150–300 m) inside a narrow cone ahead (±25°, ±60° if nothing is found), and only takes a route whose first stretch goes the way it is already facing. Traffic drives straight along the road.
+- **Bigger UI.** The menus, cards and HUD looked small and left a lot of empty screen. All our neon UI is sized from the screen height. The reference height went from 1080 px to 900 px, so everything is drawn **20 % bigger** at any resolution. The built game already starts in full-screen (Player Settings → Fullscreen Window).
 - **Mode order.** The mode select now lists **Chase, Knockout, Race, You are the Police**, so the Knockout comes second.
 - **Text turned into a white block under the mouse.** Unity's label style has its own *hover* text colour. Our outlined text draws the same label 8 times in black and once in colour, so under the mouse all 9 copies became white. Every style now uses the same colour for hover as for normal.
 

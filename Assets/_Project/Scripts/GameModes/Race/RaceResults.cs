@@ -77,7 +77,7 @@ public class RaceResults : MonoBehaviour
         if (GameState.Current == GameState.State.Paused) return; // the pause menu has the screen
         GUI.depth = -5; // on top of the race HUD and minimap
         if (title == null) CreateStyles();
-        float s = Mathf.Clamp(Screen.height / 1080f, 0.6f, 2f);
+        float s = Mathf.Clamp(Screen.height / 900f, 0.6f, 2f);
 
         Showing = Time.time - finishedAt >= leaderboardDelay;
         if (Time.time - finishedAt < leaderboardDelay) DrawFinishBanner(s);

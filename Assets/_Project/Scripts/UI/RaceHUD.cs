@@ -139,7 +139,7 @@ public class RaceHUD : MonoBehaviour
     /// <summary>Draws "ESCAPE TIME" + big neon timer at the top centre. Returns its bottom y.</summary>
     private float DrawEscapeTimer()
     {
-        float s = Mathf.Clamp(Screen.height / 1080f, 0.6f, 2f);
+        float s = Mathf.Clamp(Screen.height / 900f, 0.6f, 2f);
         if (timerValue == null)
         {
             // Impact / Arial Black ship with Windows; falls back to Unity's default font elsewhere.
