@@ -142,7 +142,10 @@ public class PoliceChaseAI : MonoBehaviour
         // ahead to get in front and block. Without this they all matched the player's speed and
         // drove in a neat line next to them.
         bool cutter = (GetInstanceID() & 1) == 0;
-        if (closeRange) lead *= cutter ? 2.2f : 0.3f;
+        // Cut in front only when driving the same way as the player; head-on (e.g. a roadblock), aim
+        // straight at them. (A big lead head-on made the police steer AWAY from the player.)
+        bool sameWay = targetRb != null && Vector3.Dot(targetRb.linearVelocity, transform.forward) > 0f;
+        if (closeRange) lead *= cutter && sameWay ? 1.6f : 0f;
         Vector3 aimPoint = closeRange ? target.position + lead : NextPathPoint();
         Vector3 toAim = aimPoint - transform.position;
         toAim.y = 0f;
@@ -216,7 +219,7 @@ public class PoliceChaseAI : MonoBehaviour
         toPlayer.y = 0f;
         float playerAngle = Vector3.SignedAngle(transform.forward, toPlayer, Vector3.up);
         turnAroundCooldown -= Time.fixedDeltaTime;
-        bool playerBehind = distance < 60f && Mathf.Abs(playerAngle) > 100f && turnAroundCooldown <= 0f && HasLineOfSight();
+        bool playerBehind = distance < 25f && Mathf.Abs(playerAngle) > 100f && turnAroundCooldown <= 0f && HasLineOfSight();
 
         if (turningAround)
         {
@@ -229,7 +232,7 @@ public class PoliceChaseAI : MonoBehaviour
             if (Mathf.Abs(playerAngle) < 50f || turnAroundTimer <= 0f || BlockedBehind())
             {
                 turningAround = false;
-                turnAroundCooldown = 1.2f;
+                turnAroundCooldown = 2f;
             }
         }
         else if (playerBehind && !nearTarget)

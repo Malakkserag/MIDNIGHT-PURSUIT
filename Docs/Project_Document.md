@@ -603,7 +603,7 @@ The preview below shows the sky the way the game camera sees it, including the g
 
 ![HDRI attempt: paler, with artefacts](Screenshots/82_hdri_attempt.png)
 
-### 6.21 Police mode (by Adham) joins the game
+### 6.21 Police mode (by Adham): the basic mode
 
 Adham built the fourth mode, **"You are the Police"**: the roles of the Chase are reversed, the player drives a police car with a siren and has to arrest the cars running away before the 3-minute timer runs out.
 
@@ -614,11 +614,18 @@ Adham built the fourth mode, **"You are the Police"**: the roles of the Chase ar
 - **`PoliceModeManager`** – the round timer, the score (best score saved with `PlayerPrefs`), the arrow around the police car that points at the fleeing car, the end screen, and the cyan TIME pickup (+5 s).
 - **`PoliceSiren` / `PoliceSirenSound` / `PoliceMusic`** – the flashing siren lights, the siren sound and the background music.
 
-**Joining it to the game.** We merged Adham's branch into a feature branch first; his work touched no file of ours, so there were no conflicts. Then, like the Race:
-- His scene became **`Mode_Police`** and was added to Build Settings, so the mode select unlocks it automatically and loads it. "Main Menu" on the end screen goes back to the city.
+In this first version, one fleeing car drove at a time among the normal traffic, the round lasted 3 minutes, and the HUD was plain Unity GUI text.
+
+
+### 6.22 Police mode: integration and redesign (Malak)
+
+Everything below was added on top of the basic Police mode from 6.21: joining it to the game, the shared neon look, and the gameplay changes after each play test.
+
+**Joining it to the game.** The Police branch was merged into a feature branch first; it touched none of the existing files, so there were no conflicts. Then, like the Race:
+- The Police work scene became **`Mode_Police`** and was added to Build Settings, so the mode select unlocks it automatically and loads it. "Main Menu" on the end screen goes back to the city.
 - The mode now adds our shared look: Blender cars (`CarSkins`; the player's car gets the **police** body because it has the siren), the neon city, brightness, car reflections, driving effects, camera shake, speed lines and the OpenGL minimap.
 - `FleeingCar` is not treated as the player by the scripts that look for the player (skins, wanted system, minimap, speed lines).
-- His HUD and end screen were redrawn with **`NeonUI`**: a neon card for the time / cars caught / speed, an ARREST bar that turns from cyan to pink (and glows when it is almost full), a big "ARRESTED!" title, and a results screen with the same backdrop and buttons as the Race and the Knockout.
+- The HUD and end screen were redrawn with **`NeonUI`**: a neon card for the time / cars caught / speed, an ARREST bar that turns from cyan to pink (and glows when it is almost full), a big "ARRESTED!" title, and a results screen with the same backdrop and buttons as the Race and the Knockout.
 
 **Changes after the first play test.** With one fleeing car among many traffic cars it was hard to tell which car to chase, so:
 - **Six cars to arrest** drive at the same time. When one is arrested a new one replaces it. The scene has only four spawn points, so the extra cars are placed on a free spot of the road **NavMesh** (`NavMesh.SamplePosition`) near a spawn point, never on top of another car or next to the player.
@@ -646,14 +653,14 @@ Adham built the fourth mode, **"You are the Police"**: the roles of the Chase ar
   2. A spot is only accepted if it is **open road**: a raycast straight up must hit nothing (no roof above), and `Physics.OverlapBox` the size of the car must touch nothing but cars. New cars to arrest are checked the same way, so they can't spawn inside buildings either. If no safe spot is found, the police car stays where it is.
 
 
-### 6.22 XP for the Chase and the Knockout
+### 6.23 XP for the Chase and the Knockout
 
 The Chase and the Knockout now give **XP** at the end of a run, shown on a green card next to the results. Each line slides in, the **TOTAL** counts up, and the XP is added to the player's **career XP** (saved with `PlayerPrefs`). Career XP gives a **level**: level 2 needs 1000 XP and every level after that needs 500 XP more ("LEVEL UP!" shows when a run crosses a level). One shared class, `XPReward`, builds the lines, saves the XP once and draws the card with `NeonUI`.
 - **Chase:** 10 XP per second escaped, +300 XP for a new record.
 - **Knockout:** 500 / 300 / 200 XP for 1st / 2nd / 3rd place (100 XP otherwise), +150 XP if the car is still on the platform at the end.
 
 
-### 6.23 One countdown for every mode, a harder Chase, and menu fixes
+### 6.24 One countdown for every mode, a harder Chase, and menu fixes
 
 - **3 - 2 - 1 - GO! everywhere.** Chantal's Race countdown (big Impact numbers that punch in, red - red - yellow then a green GO!, a low beep on each number and a high beep on GO, both generated in code) is now a shared component, `ModeCountdown`. In the Chase and the Police mode it starts whenever a run starts (PLAY, Retry, or a scene loaded from the mode select) and **freezes the game** with `Time.timeScale = 0` until GO, so the police, the fleeing cars and the timers all wait. It runs on unscaled time, and the pause menu still works during it. The Knockout keeps its own countdown logic but now uses the same look and beeps.
 - **A harder Chase.** A new wanted star comes every **25 s** (it was 40 s), each star makes the police **8 %** faster (it was 6 %), and every star after the first brings **more police cars**: +1 at 2 and 3 stars, +2 at 4 and 5 stars ("+1 POLICE CAR" message).
@@ -671,6 +678,10 @@ The Chase and the Knockout now give **XP** at the end of a run, shown on a green
   - Close up, the police get 35 % more top speed.
   - The police brake less for corners (they slow down to 72 km/h at most, it was 50).
   - Each wanted star makes them 12 % faster (it was 8 %).
+- **Bug: the police turned away when they saw the player.** Two of the changes above worked against each other:
+  - Cutters aimed far ahead of the player even when coming at them head-on (a roadblock), so they steered away from the player.
+  - The turn-around (brake, then a reverse 3-point turn) started as soon as the player was behind a police car within 60 m, so after every pass the police stopped and reversed.
+  Now cutters only aim ahead when driving the same way as the player (otherwise straight at them), and the turn-around only starts within 25 m (cooldown 2 s). Further away the police just follow the road path back to the player.
 - **The siren in the intro and the menu.** The siren was heard for a moment when Play was pressed and then went silent, because sirens were muted outside the game itself. They now also play in the intro and the menu, more softly (half volume), as part of the mood.
 - **Staying next to the police is no longer safe.** In our first presentation, the player could drive right beside the police and never get caught, because only real contact filled the BUSTED meter. Now a police car within 2.5 m of a slow player (under ~30 km/h) also fills it, at 60 % of the contact speed. The meter also drains more slowly between hits, so repeated rams add up.
 - **"POLICE IS COMING!!"** now only shows when police cars that were far away (80 m+) come close. It no longer shows at the start, where the police are lined up next to the player, and no message is drawn over the 3-2-1-GO!.
