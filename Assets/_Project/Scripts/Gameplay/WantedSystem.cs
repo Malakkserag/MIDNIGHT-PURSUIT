@@ -60,14 +60,16 @@ public class WantedSystem : MonoBehaviour
             PickupSpawner.ShowToast(new string('*', stars) + "  WANTED LEVEL " + stars, new Color(1f, 0.78f, 0.2f));
             CameraShake.Add(0.2f);
             // (Extra police cars now join on a timer: PoliceSpawner.AddPoliceOverTime.)
-            if (stars >= 2 && !heliSpawned)
-            {
-                heliSpawned = true;
-                PoliceHelicopter.Spawn(player);
-                PickupSpawner.ShowToast("POLICE HELICOPTER!", new Color(1f, 0.3f, 0.3f));
-            }
         }
         PoliceChaseAI.WantedSpeedMultiplier = 1f + speedPerStar * (stars - 1);
+
+        // The police helicopter joins after 15 s of escape time.
+        if (!heliSpawned && hud.EscapeTime >= 15f && player != null)
+        {
+            heliSpawned = true;
+            PoliceHelicopter.Spawn(player);
+            PickupSpawner.ShowToast("POLICE HELICOPTER!", new Color(1f, 0.3f, 0.3f));
+        }
 
         CheckNearMisses();
     }

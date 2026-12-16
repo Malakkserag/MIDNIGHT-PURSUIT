@@ -269,9 +269,9 @@ public class PoliceChaseAI : MonoBehaviour
             // PURSUIT ASSIST (a classic arcade-racer trick): close up, a pull towards the player is added
             // on top of the car physics, so the police really reach the player and hit them.
             Rigidbody myRb = car.GetComponent<Rigidbody>();
-            if (distance < 30f && myRb != null)
+            if (distance < 50f && myRb != null)
             {
-                Vector3 pull = toTarget.normalized * Mathf.Lerp(14f, 6f, distance / 30f);
+                Vector3 pull = toTarget.normalized * Mathf.Lerp(28f, 12f, distance / 50f);
                 myRb.AddForce(pull, ForceMode.Acceleration);
             }
             if (distance < 35f && targetRb != null)
