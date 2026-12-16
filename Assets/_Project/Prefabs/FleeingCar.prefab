@@ -377,7 +377,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5bebbddbc945275429c239ef5efbd0c6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FleeingCar
-  cruiseSpeed: 40
+  cruiseSpeed: 48
   acceleration: 30
   farSpeedFactor: 0.6
   steerRate: 2

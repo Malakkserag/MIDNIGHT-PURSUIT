@@ -128,6 +128,11 @@ public class PoliceChaseAI : MonoBehaviour
         Vector3 toTarget = target.position - transform.position;
         toTarget.y = 0f;
         float distance = toTarget.magnitude;
+        // On another level (a bridge or flyover above/below the player)? Then the police is NOT close,
+        // even if it is right under them on the map: count the height gap heavily. Before, police on the
+        // road under the highway sat "next to" the player for ages and were never brought back.
+        float heightGap = Mathf.Abs(target.position.y - transform.position.y);
+        float reachDistance = distance + Mathf.Max(0f, heightGap - 2f) * 15f;
 
         // Follow the streets: aim at the next corner of the NavMesh path (straight at the player if close
         // or if the scene has no NavMesh baked).
@@ -137,7 +142,7 @@ public class PoliceChaseAI : MonoBehaviour
         Vector3 lead = targetRb != null ? targetRb.linearVelocity * Mathf.Clamp(distance / 20f, 0f, 0.6f) : Vector3.zero;
         // Only drive straight at the player when nothing is in between. A wall/hedge between us
         // means: follow the road path around it instead of pushing into the wall forever.
-        bool closeRange = distance < 15f || (distance < Mathf.Max(directChaseDistance, 60f) && HasLineOfSight());
+        bool closeRange = heightGap < 3f && (distance < 15f || (distance < Mathf.Max(directChaseDistance, 60f) && HasLineOfSight()));
         // Two kinds of police (by car): "rammers" drive straight into the player, "cutters" aim further
         // ahead to get in front and block. Without this they all matched the player's speed and
         // drove in a neat line next to them.
@@ -184,9 +189,9 @@ public class PoliceChaseAI : MonoBehaviour
         // BUG FIX (police comes close, then "gives up" and vanishes): tailing the player at close range
         // never beat the old best distance, so after a few seconds the police was teleported 30-80 m
         // BACK. Staying close now counts as progress, and respawning only happens when actually far away.
-        if (distance < keepChasingDistance || distance < bestDistance - 5f || BustProgress > 0f)
+        if (reachDistance < keepChasingDistance || reachDistance < bestDistance - 5f || BustProgress > 0f)
         {
-            bestDistance = distance;
+            bestDistance = reachDistance;
             noProgressTimer = 0f;
         }
         else
@@ -195,7 +200,7 @@ public class PoliceChaseAI : MonoBehaviour
         }
         // PRESSURE: a police car that is far away for a few seconds is brought back behind the player,
         // so the chase never goes quiet (before, nobody came near the player for 30 s at the start).
-        farTimer = distance > 60f ? farTimer + Time.fixedDeltaTime : 0f;
+        farTimer = reachDistance > 60f ? farTimer + Time.fixedDeltaTime : 0f;
         if (farTimer > 2f && TryRespawnBehindTarget(farTimer > 5f))
         {
             farTimer = 0f; noProgressTimer = 0f; bestDistance = float.MaxValue;
@@ -261,6 +266,14 @@ public class PoliceChaseAI : MonoBehaviour
             car.SetMaxSpeed(maxSpeed * Mathf.Max(boost, 1.35f) * WantedSpeedMultiplier);
             // Within 35 m: stay ON the player instead of flying past. Aim straight at them and don't
             // go much faster than them, so the police keep hitting and pushing again and again.
+            // PURSUIT ASSIST (a classic arcade-racer trick): close up, a pull towards the player is added
+            // on top of the car physics, so the police really reach the player and hit them.
+            Rigidbody myRb = car.GetComponent<Rigidbody>();
+            if (distance < 30f && myRb != null)
+            {
+                Vector3 pull = toTarget.normalized * Mathf.Lerp(14f, 6f, distance / 30f);
+                myRb.AddForce(pull, ForceMode.Acceleration);
+            }
             if (distance < 35f && targetRb != null)
             {
                 float playerSpeed = targetRb.linearVelocity.magnitude;

@@ -18,7 +18,7 @@ public class FleeingCar : MonoBehaviour
 {
     [Header("Speed")]
     [Tooltip("Top speed on straight roads in m/s. The player's is 50, so keep this lower or it can't be caught.")]
-    [SerializeField] private float cruiseSpeed = 40f;
+    [SerializeField] private float cruiseSpeed = 48f;
     [Tooltip("Acceleration (the player's is 32).")]
     [SerializeField] private float acceleration = 30f;
     [Tooltip("When the player is far behind, the car slows to this fraction of its speed so the chase never dies.")]

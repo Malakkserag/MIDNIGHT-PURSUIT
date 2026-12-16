@@ -36,7 +36,7 @@ public class PoliceModeManager : MonoBehaviour
     [Tooltip("Seconds added to the round by the cyan TIME pickup.")]
     [SerializeField] private float timePickupSeconds = 5f;
     [Tooltip("Cars to arrest to complete the mission. Catching more after that still counts (bonus).")]
-    [SerializeField] private int targetCars = 4;
+    [SerializeField] private int targetCars = 5;
     [Header("Police car")]
     [Tooltip("Top speed of the player's police car in km/h (the other modes' cars: 180).")]
     [SerializeField] private float policeTopSpeedKmh = 310f;
