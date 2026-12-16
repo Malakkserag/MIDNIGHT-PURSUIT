@@ -75,6 +75,8 @@ public class PoliceModeManager : MonoBehaviour
         GameState.StartGame();
         TimeLeft = roundSeconds;
 
+        // The shared MainMenu gives Esc = pause menu (Resume / Options / Main Menu / Quit), like the other modes.
+        if (FindAnyObjectByType<MainMenu>() == null) gameObject.AddComponent<MainMenu>();
         if (addAudio && FindAnyObjectByType<AudioManager>() == null) gameObject.AddComponent<AudioManager>();
         if (addMinimap && FindAnyObjectByType<GLMinimap>() == null) gameObject.AddComponent<GLMinimap>(); // our OpenGL minimap
         // The game's shared look (same as the Chase and the Race): our Blender cars, the neon city with
@@ -96,7 +98,6 @@ public class PoliceModeManager : MonoBehaviour
         // Safety net: the chase mode's menu/HUD must not run in this scene. Start runs after every
         // Awake, so if one of them still put the game back in the menu, switch them off and start again.
         // (MainMenu can be added at runtime by shared code, so this is expected and needs no scene change.)
-        foreach (MainMenu m in FindObjectsByType<MainMenu>(FindObjectsSortMode.None)) m.enabled = false;
         foreach (RaceHUD r in FindObjectsByType<RaceHUD>(FindObjectsSortMode.None))
         {
             if (r.enabled) Debug.LogWarning($"PoliceModeManager: RaceHUD on '{r.name}' was enabled. Untick it in the scene.", r);
@@ -115,8 +116,11 @@ public class PoliceModeManager : MonoBehaviour
         if (!RoundOver) GameState.StartGame();
     }
 
-    private void OnEnable() => ArrestMeter.AnyArrested += OnArrested;
-    private void OnDisable() => ArrestMeter.AnyArrested -= OnArrested;
+    /// <summary>True while Police mode runs (MainMenu then skips the Chase's BUSTED screen).</summary>
+    public static bool Active { get; private set; }
+
+    private void OnEnable() { Active = true; ArrestMeter.AnyArrested += OnArrested; }
+    private void OnDisable() { Active = false; ArrestMeter.AnyArrested -= OnArrested; }
 
     private float targetReachedAt = -100f;
     private void OnArrested(FleeingCar car)
@@ -135,6 +139,13 @@ public class PoliceModeManager : MonoBehaviour
         }
         if (spawner == null) spawner = FindAnyObjectByType<FleeingCarSpawner>();
 
+        // "Main Menu" in the pause menu reloads this scene in the menu state: go to the city's menu instead.
+        if (GameState.Current == GameState.State.Menu && Time.timeSinceLevelLoad > 0.2f)
+        {
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(mainMenuScene);
+            return;
+        }
         if (RoundOver || !GameState.IsPlaying) return;
 
         if (!targetAnnounced && TargetReached) { targetAnnounced = true; targetReachedAt = Time.time; }
