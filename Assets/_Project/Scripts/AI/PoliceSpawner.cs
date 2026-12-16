@@ -36,13 +36,14 @@ public class PoliceSpawner : MonoBehaviour
 
     [Header("More police over time")]
     [Tooltip("Police cars at the start of the chase.")]
-    [SerializeField] private int startPolice = 2;
+    [SerializeField] private int startPolice = 1;
     [Tooltip("Escape time (s) when the first extra police car joins.")]
-    [SerializeField] private float firstExtraAt = 20f;
+    [SerializeField] private float firstExtraAt = 15f;
     [Tooltip("After that, one more police car every this many seconds.")]
-    [SerializeField] private float extraEvery = 12f;
+    [SerializeField] private float extraEvery = 15f;
     [SerializeField] private int maxPolice = 10;
     private int extrasAdded;
+    private bool startPlaced;
     private RaceHUD hud;
 
     private void Update()
@@ -101,6 +102,12 @@ public class PoliceSpawner : MonoBehaviour
         if (hud == null) hud = GetComponent<RaceHUD>();
         if (hud == null) hud = FindAnyObjectByType<RaceHUD>();
         if (hud == null || KnockoutMode.Active) return;
+        // The first police car doesn't wait behind the player: at the start it comes out of a street somewhere ahead/aside.
+        if (!startPlaced && !ModeCountdown.Running)
+        {
+            startPlaced = true;
+            foreach (PoliceChaseAI p in FindObjectsByType<PoliceChaseAI>(FindObjectsSortMode.None)) PlaceOnRandomRoad(p.gameObject, 70f, 120f);
+        }
         int due = hud.EscapeTime < firstExtraAt ? 0 : 1 + (int)((hud.EscapeTime - firstExtraAt) / extraEvery);
         if (due <= extrasAdded) return;
         extrasAdded = due;
@@ -117,11 +124,44 @@ public class PoliceSpawner : MonoBehaviour
         if (original == null) return;
         Transform t = original.transform;
         GameObject clone = Instantiate(original.gameObject, t.position + t.right * 5f + Vector3.up * 0.5f, t.rotation);
+        // It turns up out of a road somewhere around the player (not right behind them).
+        PlaceOnRandomRoad(clone, 60f, 110f);
         clone.name = "PoliceInterceptor_Wanted";
         foreach (CarAudio a in clone.GetComponents<CarAudio>()) DestroyImmediate(a);
         foreach (AudioSource src in clone.GetComponents<AudioSource>()) DestroyImmediate(src);
         foreach (Transform child in clone.transform) if (child.name.StartsWith("Body_") || child.name == "UnderglowLight" || child.name == "CarFX") Destroy(child.gameObject);
         clone.GetComponent<PoliceChaseAI>().MakeInterceptor(interceptorSpeed, interceptorAcceleration);
+    }
+
+    /// <summary>
+    /// Puts a police car on a random road 'min'-'max' m from the player, in any direction (ahead, a side
+    /// street, behind), facing the player, so police come "out of the middle of the road" at random.
+    /// Only open-road spots connected to the player by road are used.
+    /// </summary>
+    private void PlaceOnRandomRoad(GameObject police, float min, float max)
+    {
+        PoliceChaseAI ai = police.GetComponent<PoliceChaseAI>();
+        Transform player = ai != null ? ai.Target : null;
+        if (player == null) return;
+        if (!NavMesh.SamplePosition(player.position, out NavMeshHit onNav, 8f, NavMesh.AllAreas)) return;
+        var path = new NavMeshPath();
+        for (int i = 0; i < 40; i++)
+        {
+            Vector2 dir = Random.insideUnitCircle.normalized;
+            Vector3 guess = player.position + new Vector3(dir.x, 0f, dir.y) * Random.Range(min, max);
+            if (!NavMesh.SamplePosition(guess, out NavMeshHit hit, 12f, NavMesh.AllAreas)) continue;
+            if (Mathf.Abs(hit.position.y - player.position.y) > 3f) continue;
+            float d = Vector3.Distance(hit.position, player.position);
+            if (d < min * 0.7f) continue;
+            if (!NavMesh.CalculatePath(hit.position, onNav.position, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete) continue;
+            Vector3 face = (path.corners.Length > 1 ? path.corners[1] : player.position) - hit.position; face.y = 0f;
+            Quaternion rot = face.sqrMagnitude > 0.01f ? Quaternion.LookRotation(face.normalized) : police.transform.rotation;
+            if (!FleeingCarSpawner.IsOpenRoad(hit.position, rot)) continue;
+            Rigidbody rb = police.GetComponent<Rigidbody>();
+            if (rb != null) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; rb.position = hit.position + Vector3.up * 0.6f; rb.rotation = rot; }
+            police.transform.SetPositionAndRotation(hit.position + Vector3.up * 0.6f, rot);
+            return;
+        }
     }
 
     private void UpdateWarning()

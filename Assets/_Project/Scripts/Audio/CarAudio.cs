@@ -83,13 +83,14 @@ public class CarAudio : MonoBehaviour
 
         if (siren != null)
         {
-            bool active = GameState.Current != GameState.State.Menu;
+            // The siren is part of the game's mood: it also plays (softer) in the intro and the menu.
+            bool inMenu = GameState.Current == GameState.State.Menu;
             // Far away: slow wail. Closing in (< 45 m): fast yelp. Crossfade between them.
             float dist = police != null && police.Target != null
                 ? Vector3.Distance(transform.position, police.Target.position) : 999f;
             float target = dist < 45f ? 1f : 0f;
             yelpMix = Mathf.MoveTowards(yelpMix, target, Time.deltaTime * 1.5f);
-            float vol = active ? GameSettings.Siren * 0.7f : 0f;
+            float vol = GameSettings.Siren * (inMenu ? 0.35f : 0.7f);
             siren.volume = vol * (1f - yelpMix);
             yelp.volume = vol * yelpMix;
         }
