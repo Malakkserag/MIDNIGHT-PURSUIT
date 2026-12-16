@@ -392,8 +392,8 @@ public class PoliceChaseAI : MonoBehaviour
         if (Time.time - lastAnyRespawn < 1.2f) return false;
         foreach (float baseBack in new[] { 40f, 30f, 55f, 70f, 25f, 45f })
         {
-            float back = baseBack + Random.Range(-8f, 8f);
-            Vector3 side = Vector3.Cross(Vector3.up, travel) * Random.Range(-4f, 4f);
+            float back = baseBack + UnityEngine.Random.Range(-8f, 8f);
+            Vector3 side = Vector3.Cross(Vector3.up, travel) * UnityEngine.Random.Range(-4f, 4f);
             Vector3 guess = (ahead ? target.position + travel * (back + 20f) : target.position - target.forward * back) + side;
             if (!NavMesh.SamplePosition(guess, out NavMeshHit hit, 15f, NavMesh.AllAreas)) continue;
 

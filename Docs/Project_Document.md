@@ -657,6 +657,10 @@ Everything below was added on top of the basic Police mode from 6.21: joining it
 - The 3-2-1-GO! in this mode is now started by `PoliceModeManager` itself, after the round is set up, so nothing in the scene start can reset or skip it.
 - The **camera view button** (bottom left, also the C key) was missing here, because it belonged to the Chase HUD that is switched off in this mode. It now appears in this mode too, with the same icon.
 
+**Sixth play test.**
+- **The 3-2-1-GO! was still wrong here.** The Police scene was made from a work scene that still holds the Chase HUD (`RaceHUD`). It was switched off in `Start`, but its `Awake` still ran first: it reset the game state to the menu and added the Chase's own systems (wanted stars, traffic, pickups and a second countdown). This fought with the Police mode's start. In the Police scene `RaceHUD` now does nothing at all.
+- **Never alone for long.** If no car to arrest is within 70 m and no ARREST meter is filling for **5 s**, the police car is moved behind the nearest car still running. This uses the same trail and open-road check as after an arrest.
+
 ### 6.23 XP for the Chase and the Knockout
 
 The Chase and the Knockout now give **XP** at the end of a run, shown on a green card next to the results. Each line slides in, the **TOTAL** counts up, and the XP is added to the player's **career XP** (saved with `PlayerPrefs`). Career XP gives a **level**: level 2 needs 1000 XP and every level after that needs 500 XP more ("LEVEL UP!" shows when a run crosses a level). One shared class, `XPReward`, builds the lines, saves the XP once and draws the card with `NeonUI`.

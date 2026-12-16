@@ -80,6 +80,10 @@ public class RaceHUD : MonoBehaviour
 
     private void Awake()
     {
+        // The Police scene still holds the Chase HUD from the work scene it was made from. Its Awake used to
+        // reset the game state and add the Chase's systems (wanted stars, traffic, a second countdown),
+        // which upset the Police mode's start and its 3-2-1-GO!. There, it does nothing at all.
+        if (FindAnyObjectByType<PoliceModeManager>() != null) { enabled = false; return; }
         GameState.OnSceneStart();
         if (GetComponent<GLMinimap>() == null) gameObject.AddComponent<GLMinimap>(); // OpenGL neon minimap (replaces radar + old minimap)
         if (GetComponent<AudioManager>() == null) gameObject.AddComponent<AudioManager>();

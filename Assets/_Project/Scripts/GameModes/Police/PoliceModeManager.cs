@@ -159,7 +159,13 @@ public class PoliceModeManager : MonoBehaviour
     private System.Collections.IEnumerator RespawnBehindNextCar(FleeingCar arrested)
     {
         yield return new WaitForSeconds(respawnDelay);
-        if (RoundOver || player == null || spawner == null) yield break;
+        MoveBehindNearestCar(arrested);
+    }
+
+    /// <summary>Puts the police car behind the nearest car still running (on its trail, on open road).</summary>
+    private void MoveBehindNearestCar(FleeingCar arrested)
+    {
+        if (RoundOver || player == null || spawner == null) return;
         FleeingCar next = null; float best = float.MaxValue;
         foreach (FleeingCar c in spawner.Cars)
         {
@@ -167,7 +173,7 @@ public class PoliceModeManager : MonoBehaviour
             float d = (c.transform.position - player.position).sqrMagnitude;
             if (d < best) { best = d; next = c; }
         }
-        if (next == null) yield break;
+        if (next == null) return;
         // Use a spot the fleeing car itself drove through (so it is on the road for sure), about
         // 'respawnBehind' metres back along its trail, and only if the car body fits there in the open.
         Vector3 target = next.transform.position;
@@ -185,7 +191,7 @@ public class PoliceModeManager : MonoBehaviour
                 if (d >= respawnBehind) break;
             }
         }
-        if (!found) yield break; // nowhere safe yet: stay where we are rather than land inside a building
+        if (!found) return; // nowhere safe yet: stay where we are rather than land inside a building
         Rigidbody rb = player.GetComponent<Rigidbody>();
         if (rb != null)
         {
@@ -223,6 +229,7 @@ public class PoliceModeManager : MonoBehaviour
 
         if (!targetAnnounced && TargetReached) { targetAnnounced = true; targetReachedAt = Time.time; }
         RecordTrails();
+        CheckAlone();
         CheckTimePickups();
         TimeLeft -= Time.deltaTime;
         if (TimeLeft <= 0f) EndRound();
@@ -272,6 +279,27 @@ public class PoliceModeManager : MonoBehaviour
             if (t.Count > 0 && (t[t.Count - 1] - p).sqrMagnitude < 4f) continue; // only when it moved 2 m+
             t.Add(p);
             if (t.Count > 60) t.RemoveAt(0);
+        }
+    }
+
+    // Alone for 5 s (no car to arrest within 70 m and no ARREST in progress): move behind the nearest car.
+    private float aloneTimer;
+
+    private void CheckAlone()
+    {
+        if (player == null || spawner == null) return;
+        bool near = false;
+        foreach (FleeingCar c in spawner.Cars)
+        {
+            if (c == null || c.IsArrested) continue;
+            ArrestMeter m = c.GetComponent<ArrestMeter>();
+            if ((c.transform.position - player.position).sqrMagnitude < 70f * 70f || (m != null && m.Progress > 0f)) { near = true; break; }
+        }
+        aloneTimer = near ? 0f : aloneTimer + Time.deltaTime;
+        if (aloneTimer > 5f)
+        {
+            aloneTimer = 0f;
+            MoveBehindNearestCar(null);
         }
     }
 
