@@ -634,8 +634,13 @@ Adham built the fourth mode, **"You are the Police"**: the roles of the Chase ar
 
 **Third play test.**
 - The round is now **1 minute** (3 minutes was too long for 4 cars).
-- The corner card was redrawn: **"WANTED CARS"** with four boxes that turn green one by one as you arrest them ("2 / 4"), and **"EXTRA CAUGHT: 0"** under it for the cars caught after the target. The number of cars still running moved under the minimap ("6 CARS ON THE RUN"), next to the pink squares it counts.
+- The corner card was redrawn: **"WANTED CARS"** with four boxes that turn green one by one as you arrest them ("2 / 4"), and **"EXTRA CAUGHT: 0"** under it for the cars caught after the target. The number of cars still running was moved out of the card.
 - The results screen shows the wanted cars, the extra cars, the total caught and the best score, in the same neon card style.
+
+**Fourth play test.**
+- The police car was too slow to catch the cars, so in this mode its top speed is **~310 km/h** (the other modes use 180 km/h) with a stronger launch. `SimpleCarController.SetPlayerSpeed` changes it only for this mode.
+- **Back into the chase after an arrest:** 1.5 s after "ARRESTED!", the police car is moved **25 m behind the nearest car still running**, on the road NavMesh, facing it, with its speed reset. There is no long drive across the city between two arrests.
+- The "CARS ON THE RUN" line under the minimap was removed. The pink squares on the minimap are enough.
 
 
 ### 6.22 XP for the Chase and the Knockout

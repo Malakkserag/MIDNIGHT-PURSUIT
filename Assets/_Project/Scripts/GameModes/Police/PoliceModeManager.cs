@@ -37,6 +37,13 @@ public class PoliceModeManager : MonoBehaviour
     [SerializeField] private float timePickupSeconds = 5f;
     [Tooltip("Cars to arrest to complete the mission. Catching more after that still counts (bonus).")]
     [SerializeField] private int targetCars = 4;
+    [Header("Police car")]
+    [Tooltip("Top speed of the player's police car in km/h (the other modes' cars: 180).")]
+    [SerializeField] private float policeTopSpeedKmh = 310f;
+    [Tooltip("After an arrest, the police car is moved behind the next car to arrest after this many seconds.")]
+    [SerializeField] private float respawnDelay = 1.5f;
+    [Tooltip("How far behind the next car the police car appears (m).")]
+    [SerializeField] private float respawnBehind = 25f;
 
     [Header("Shared systems to add (RaceHUD used to add these)")]
     [SerializeField] private bool addAudio = true;
@@ -122,6 +129,35 @@ public class PoliceModeManager : MonoBehaviour
     private void OnArrested(FleeingCar car)
     {
         arrestedAt = Time.time;
+        StartCoroutine(RespawnBehindNextCar(car));
+    }
+
+    /// <summary>After an arrest, put the police car behind the nearest car still running (on the road NavMesh), facing it.</summary>
+    private System.Collections.IEnumerator RespawnBehindNextCar(FleeingCar arrested)
+    {
+        yield return new WaitForSeconds(respawnDelay);
+        if (RoundOver || player == null || spawner == null) yield break;
+        FleeingCar next = null; float best = float.MaxValue;
+        foreach (FleeingCar c in spawner.Cars)
+        {
+            if (c == null || c == arrested || c.IsArrested) continue;
+            float d = (c.transform.position - player.position).sqrMagnitude;
+            if (d < best) { best = d; next = c; }
+        }
+        if (next == null) yield break;
+        Vector3 target = next.transform.position;
+        Vector3 spot = target - next.transform.forward * respawnBehind;
+        if (UnityEngine.AI.NavMesh.SamplePosition(spot, out UnityEngine.AI.NavMeshHit hit, 10f, UnityEngine.AI.NavMesh.AllAreas)) spot = hit.position;
+        else spot = target - next.transform.forward * respawnBehind;
+        Vector3 look = target - spot; look.y = 0f;
+        Quaternion rot = look.sqrMagnitude > 0.01f ? Quaternion.LookRotation(look.normalized) : next.transform.rotation;
+        Rigidbody rb = player.GetComponent<Rigidbody>();
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero;
+            rb.position = spot + Vector3.up * 0.6f; rb.rotation = rot;
+        }
+        player.SetPositionAndRotation(spot + Vector3.up * 0.6f, rot);
     }
     private bool targetAnnounced;
     private bool TargetReached => CarsCaught >= targetCars;
@@ -131,7 +167,12 @@ public class PoliceModeManager : MonoBehaviour
         if (player == null)
         {
             PoliceSiren siren = FindAnyObjectByType<PoliceSiren>();
-            if (siren != null) { player = siren.transform; playerCar = siren.GetComponent<SimpleCarController>(); }
+            if (siren != null)
+            {
+                player = siren.transform; playerCar = siren.GetComponent<SimpleCarController>();
+                // A fast police car: ~310 km/h, with a stronger launch so it gets there quickly.
+                if (playerCar != null) playerCar.SetPlayerSpeed(policeTopSpeedKmh / 3.6f, 30f);
+            }
         }
         if (spawner == null) spawner = FindAnyObjectByType<FleeingCarSpawner>();
 
@@ -221,13 +262,6 @@ public class PoliceModeManager : MonoBehaviour
             NeonUI.Head(28, TextAnchor.MiddleLeft), TargetReached ? NeonUI.Green : NeonUI.Yellow);
         NeonUI.Outlined(new Rect(card.x + 18 * sc, card.y + 88 * sc, 270 * sc, 32 * sc), $"EXTRA CAUGHT:  {extra}",
             NeonUI.Head(24, TextAnchor.MiddleLeft), TargetReached ? NeonUI.Cyan : NeonUI.WithA(NeonUI.Cyan, 0.45f));
-
-        // Under the minimap: how many cars are on the run (the pink squares on it).
-        int left = 0;
-        if (spawner != null) foreach (FleeingCar f in spawner.Cars) if (f != null && !f.IsArrested) left++;
-        float mapBottom = 22f + Screen.height * 0.38f;   // GLMinimap: margin + its diameter
-        NeonUI.Outlined(new Rect(Screen.width - 22f - Screen.height * 0.38f, mapBottom + 6 * sc, Screen.height * 0.38f, 28 * sc),
-            $"{left} CARS ON THE RUN", NeonUI.Head(20), NeonUI.Pink, 1.5f);
 
         // Speedometer bottom-right, the same as the Chase / Race / Knockout.
         float kmh = playerCar != null ? Mathf.Abs(playerCar.ForwardSpeed) * 3.6f : 0f;

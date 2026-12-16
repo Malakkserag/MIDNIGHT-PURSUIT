@@ -85,6 +85,14 @@ public class SimpleCarController : MonoBehaviour
     public void SetMaxSpeed(float value) => maxSpeed = value;
     public void SetAcceleration(float value) => acceleration = value;
 
+    /// <summary>Player car only: a different top speed (m/s) and launch push for one mode (Police mode's fast police car).</summary>
+    public void SetPlayerSpeed(float topSpeed, float launch)
+    {
+        playerTopSpeed = topSpeed;
+        launchAcceleration = launch;
+        if (isPlayerCar) maxSpeed = topSpeed;
+    }
+
     [Header("Player speed")]
     [Tooltip("Player top speed in m/s (50 = 180 km/h). Nitro multiplies it by Nitro Multiplier.")]
     [SerializeField] private float playerTopSpeed = 50f;
