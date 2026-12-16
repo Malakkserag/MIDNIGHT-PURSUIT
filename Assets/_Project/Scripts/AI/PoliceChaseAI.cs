@@ -453,6 +453,20 @@ public class PoliceChaseAI : MonoBehaviour
             nextRepath = 0f;
             return true;
         }
+        // FALLBACK that always works: a point the player drove through 30-70 m ago (it is road for sure).
+        // Before, when every check above failed (road under a lamp arm, odd meshes...), the police were
+        // never brought back at all and the player drove alone.
+        if (PoliceSpawner.TryTrailSpot(30f, 70f, this, out Vector3 tp, out Quaternion tr))
+        {
+            lastAnyRespawn = Time.time;
+            Rigidbody rb = GetComponent<Rigidbody>();
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+            rb.position = tp + Vector3.up * 0.8f;
+            rb.rotation = tr;
+            nextRepath = 0f;
+            return true;
+        }
         return false;
     }
 

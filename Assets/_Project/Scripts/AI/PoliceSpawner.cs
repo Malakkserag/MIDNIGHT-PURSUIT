@@ -30,6 +30,7 @@ public class PoliceSpawner : MonoBehaviour
 
     private void Start()
     {
+        trail.Clear(); // a new run: forget the last run's road points
         // Spawn immediately (still in the menu, cars are held still), so everyone starts together.
         TrySpawnFormation();
     }
@@ -49,7 +50,8 @@ public class PoliceSpawner : MonoBehaviour
     private void Update()
     {
         if (!spawned) TrySpawnFormation();
-        if (GameState.IsPlaying) AddPoliceOverTime();
+        if (GameState.IsPlaying) { RecordPlayerTrail(); AddPoliceOverTime(); }
+        if (DebugKey()) showDebug = !showDebug;
         if (GameState.IsPlaying) UpdateWarning();
     }
 
@@ -166,6 +168,79 @@ public class PoliceSpawner : MonoBehaviour
             police.transform.SetPositionAndRotation(hit.position + Vector3.up * 0.6f, rot);
             return;
         }
+        // Nothing passed the checks: use a road point the player drove through (always works).
+        if (TryTrailSpot(Mathf.Min(min, 60f), max, ai, out Vector3 tp, out Quaternion tr))
+        {
+            Rigidbody rb = police.GetComponent<Rigidbody>();
+            if (rb != null) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; rb.position = tp + Vector3.up * 0.8f; rb.rotation = tr; }
+            police.transform.SetPositionAndRotation(tp + Vector3.up * 0.8f, tr);
+        }
+    }
+
+    // ---------- The player's trail: road points the player really drove through ----------
+    private static readonly List<Vector3> trail = new List<Vector3>();
+    private float nextTrail;
+
+    private void RecordPlayerTrail()
+    {
+        if (Time.time < nextTrail) return;
+        nextTrail = Time.time + 0.3f;
+        PoliceChaseAI any = FindAnyObjectByType<PoliceChaseAI>();
+        Transform p = any != null ? any.Target : null;
+        if (p == null) return;
+        if (trail.Count > 0 && (trail[trail.Count - 1] - p.position).sqrMagnitude < 9f) return; // moved 3 m+
+        trail.Add(p.position);
+        if (trail.Count > 300) trail.RemoveAt(0);
+    }
+
+    /// <summary>A point of the player's trail 'min'-'max' m from the player (straight line), free of other
+    /// police, facing the next trail point (= along the road, towards the player).</summary>
+    public static bool TryTrailSpot(float min, float max, PoliceChaseAI self, out Vector3 pos, out Quaternion rot)
+    {
+        pos = Vector3.zero; rot = Quaternion.identity;
+        Transform p = self != null ? self.Target : null;
+        if (p == null || trail.Count < 2) return false;
+        PoliceChaseAI[] all = FindObjectsByType<PoliceChaseAI>(FindObjectsSortMode.None);
+        for (int i = trail.Count - 2; i >= 0; i--)
+        {
+            float d = Vector3.Distance(trail[i], p.position);
+            if (d < min || d > max || Mathf.Abs(trail[i].y - p.position.y) > 3f) continue;
+            bool crowded = false;
+            foreach (PoliceChaseAI o in all)
+                if (o != self && (o.transform.position - trail[i]).sqrMagnitude < 12f * 12f) { crowded = true; break; }
+            if (crowded) continue;
+            Vector3 dir = trail[i + 1] - trail[i]; dir.y = 0f;
+            pos = trail[i];
+            rot = dir.sqrMagnitude > 0.01f ? Quaternion.LookRotation(dir.normalized) : Quaternion.identity;
+            return true;
+        }
+        return false;
+    }
+
+    // ---------- F3: police debug list (what each police car is doing) ----------
+    private bool showDebug;
+
+    private static bool DebugKey()
+    {
+#if ENABLE_INPUT_SYSTEM
+        return UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.f3Key.wasPressedThisFrame;
+#else
+        return Input.GetKeyDown(KeyCode.F3);
+#endif
+    }
+
+    private void OnGUI()
+    {
+        if (!showDebug) return;
+        var sb = new System.Text.StringBuilder("POLICE (F3)\n");
+        foreach (PoliceChaseAI p in FindObjectsByType<PoliceChaseAI>(FindObjectsSortMode.None))
+        {
+            float d = p.Target != null ? Vector3.Distance(p.transform.position, p.Target.position) : -1f;
+            sb.Append($"{p.name}: {d:0} m  {p.Status}  bust {p.BustProgress:0.00}\n");
+        }
+        sb.Append($"trail points: {trail.Count}");
+        GUI.Box(new Rect(10, 160, 460, 24 + 20 * FindObjectsByType<PoliceChaseAI>(FindObjectsSortMode.None).Length), GUIContent.none);
+        GUI.Label(new Rect(18, 164, 450, 400), sb.ToString());
     }
 
     private void UpdateWarning()
