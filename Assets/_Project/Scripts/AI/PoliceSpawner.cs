@@ -34,9 +34,21 @@ public class PoliceSpawner : MonoBehaviour
         TrySpawnFormation();
     }
 
+    [Header("More police over time")]
+    [Tooltip("Police cars at the start of the chase.")]
+    [SerializeField] private int startPolice = 2;
+    [Tooltip("Escape time (s) when the first extra police car joins.")]
+    [SerializeField] private float firstExtraAt = 20f;
+    [Tooltip("After that, one more police car every this many seconds.")]
+    [SerializeField] private float extraEvery = 12f;
+    [SerializeField] private int maxPolice = 10;
+    private int extrasAdded;
+    private RaceHUD hud;
+
     private void Update()
     {
         if (!spawned) TrySpawnFormation();
+        if (GameState.IsPlaying) AddPoliceOverTime();
         if (GameState.IsPlaying) UpdateWarning();
     }
 
@@ -76,6 +88,25 @@ public class PoliceSpawner : MonoBehaviour
             foreach (AudioSource s in clone.GetComponents<AudioSource>()) DestroyImmediate(s);
             clone.GetComponent<PoliceChaseAI>().MakeInterceptor(interceptorSpeed, interceptorAcceleration);
         }
+
+        // Start with only 'startPolice' cars (the scene may hold more): the rest join over time.
+        int count = 0;
+        foreach (PoliceChaseAI p in FindObjectsByType<PoliceChaseAI>(FindObjectsSortMode.None))
+            if (++count > startPolice && p != original) Destroy(p.gameObject);
+    }
+
+    /// <summary>2 police for the first 20 s, then +1 every 12 s (up to maxPolice): the chase keeps getting harder.</summary>
+    private void AddPoliceOverTime()
+    {
+        if (hud == null) hud = GetComponent<RaceHUD>();
+        if (hud == null) hud = FindAnyObjectByType<RaceHUD>();
+        if (hud == null || KnockoutMode.Active) return;
+        int due = hud.EscapeTime < firstExtraAt ? 0 : 1 + (int)((hud.EscapeTime - firstExtraAt) / extraEvery);
+        if (due <= extrasAdded) return;
+        extrasAdded = due;
+        if (FindObjectsByType<PoliceChaseAI>(FindObjectsSortMode.None).Length >= maxPolice) return;
+        SpawnExtra();
+        PickupSpawner.ShowToast("+1 POLICE CAR", new Color(1f, 0.3f, 0.3f));
     }
 
     /// <summary>Wanted level up: one more interceptor joins, next to an existing police car (out of the

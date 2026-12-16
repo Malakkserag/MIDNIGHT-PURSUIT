@@ -288,8 +288,13 @@ public class PoliceChaseAI : MonoBehaviour
         touchingTarget = false; // refreshed by OnCollisionStay every physics step
         // Contact meter: fills while touching and drains slowly between hits, so repeated
         // rams add up (cars bounce apart on every hit, which used to reset the timer).
+        // Boxed in: police right next to a player who is slow/stuck also counts (more slowly), so
+        // sitting next to the police is no longer safe.
+        Rigidbody trb = target.GetComponent<Rigidbody>();
+        bool boxedIn = !touching && gap < 2.5f && trb != null && trb.linearVelocity.magnitude < 8f;
         if (touching) closeTimer += Time.fixedDeltaTime;
-        else closeTimer = Mathf.Max(0f, closeTimer - Time.fixedDeltaTime * contactDrainRate);
+        else if (boxedIn) closeTimer += Time.fixedDeltaTime * 0.6f;
+        else closeTimer = Mathf.Max(0f, closeTimer - Time.fixedDeltaTime * Mathf.Min(contactDrainRate, 0.2f));
         if (closeTimer >= bustContactTime)
         {
             IsBusted = true;
