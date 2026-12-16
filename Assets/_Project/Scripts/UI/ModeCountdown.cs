@@ -40,12 +40,9 @@ public class ModeCountdown : MonoBehaviour
                        (firstFrame || lastState == GameState.State.Menu || lastState == GameState.State.Busted);
         firstFrame = false;
         lastState = now;
-        if (started && GameModes.Current != GameModes.Mode.Knockout && GameModes.Current != GameModes.Mode.Race)
-        {
-            remaining = 3f * step;
-            lastBeep = 0;
-            Running = true;
-        }
+        // (Police mode starts it itself with Begin(), once its round is set up.)
+        if (started && !PoliceModeManager.Active && GameModes.Current != GameModes.Mode.Knockout && GameModes.Current != GameModes.Mode.Race)
+            Begin();
 
         if (!Running) return;
         if (now == GameState.State.Paused) return;        // the pause menu froze it already
@@ -63,6 +60,16 @@ public class ModeCountdown : MonoBehaviour
             lastGoUntil = goUntil;
             Beep(true);
         }
+    }
+
+    /// <summary>Starts a 3-2-1-GO! now (freezes the game until GO).</summary>
+    public void Begin()
+    {
+        remaining = 3f * step;
+        lastBeep = 0;
+        goUntil = -1f;
+        Running = true;
+        Time.timeScale = 0f;
     }
 
     private void OnGUI()

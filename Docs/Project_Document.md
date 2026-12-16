@@ -653,6 +653,10 @@ Everything below was added on top of the basic Police mode from 6.21: joining it
   2. A spot is only accepted if it is **open road**: a raycast straight up must hit nothing (no roof above), and `Physics.OverlapBox` the size of the car must touch nothing but cars. New cars to arrest are checked the same way, so they can't spawn inside buildings either. If no safe spot is found, the police car stays where it is.
 
 
+**Fifth play test.**
+- The 3-2-1-GO! in this mode is now started by `PoliceModeManager` itself, after the round is set up, so nothing in the scene start can reset or skip it.
+- The **camera view button** (bottom left, also the C key) was missing here, because it belonged to the Chase HUD that is switched off in this mode. It now appears in this mode too, with the same icon.
+
 ### 6.23 XP for the Chase and the Knockout
 
 The Chase and the Knockout now give **XP** at the end of a run, shown on a green card next to the results. Each line slides in, the **TOTAL** counts up, and the XP is added to the player's **career XP** (saved with `PlayerPrefs`). Career XP gives a **level**: level 2 needs 1000 XP and every level after that needs 500 XP more ("LEVEL UP!" shows when a run crosses a level). One shared class, `XPReward`, builds the lines, saves the XP once and draws the card with `NeonUI`.
@@ -685,6 +689,8 @@ The Chase and the Knockout now give **XP** at the end of a run, shown on a green
 - **The siren in the intro and the menu.** The siren was heard for a moment when Play was pressed and then went silent, because sirens were muted outside the game itself. They now also play in the intro and the menu, more softly (half volume), as part of the mood.
 - **Staying next to the police is no longer safe.** In our first presentation, the player could drive right beside the police and never get caught, because only real contact filled the BUSTED meter. Now a police car within 2.5 m of a slow player (under ~30 km/h) also fills it, at 60 % of the contact speed. The meter also drains more slowly between hits, so repeated rams add up.
 - **"POLICE IS COMING!!"** now only shows when police cars that were far away (80 m+) come close. It no longer shows at the start, where the police are lined up next to the player, and no message is drawn over the 3-2-1-GO!.
+- **The police still didn't chase hard: they rarely switched to ramming.** Ramming starts only when the police can "see" the player. That check was a raycast at 0.8 m height, so kerbs, low rails, hedges and road bumps counted as blocking the view. The police kept following the road path and braking for corners, even right next to the player. The check is now done at roof height (1.6 m) and ignores the ground. Ramming starts at 60 m with a clear view, and always under 15 m. The wall "whiskers" were raised to 1.2 m as well, so guard rails and kerbs no longer make the police steer away and brake.
+- **Mode order.** The mode select now lists **Chase, Knockout, Race, You are the Police**, so the Knockout comes second.
 - **Text turned into a white block under the mouse.** Unity's label style has its own *hover* text colour. Our outlined text draws the same label 8 times in black and once in colour, so under the mouse all 9 copies became white. Every style now uses the same colour for hover as for normal.
 
 ---

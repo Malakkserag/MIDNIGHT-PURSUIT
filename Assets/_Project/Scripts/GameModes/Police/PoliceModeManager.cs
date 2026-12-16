@@ -69,6 +69,25 @@ public class PoliceModeManager : MonoBehaviour
     private int finalCaught;
     private bool newBest;
     private float endedAt;
+    private Texture2D cameraIcon;
+    private ChaseCamera chaseCam;
+    private ChaseCamera Cam
+    {
+        get
+        {
+            if (chaseCam == null && Camera.main != null) chaseCam = Camera.main.GetComponent<ChaseCamera>();
+            return chaseCam;
+        }
+    }
+
+    private static bool CameraKey()
+    {
+#if ENABLE_INPUT_SYSTEM
+        return UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.cKey.wasPressedThisFrame;
+#else
+        return Input.GetKeyDown(KeyCode.C);
+#endif
+    }
 
 
     private void Awake()
@@ -118,6 +137,9 @@ public class PoliceModeManager : MonoBehaviour
         foreach (WantedSystem w in FindObjectsByType<WantedSystem>(FindObjectsSortMode.None)) Destroy(w);
 
         if (!RoundOver) GameState.StartGame();
+        // 3-2-1-GO! (started here, after everything above, so nothing resets it).
+        ModeCountdown countdown = FindAnyObjectByType<ModeCountdown>();
+        if (countdown != null) countdown.Begin();
     }
 
     /// <summary>True while Police mode runs (MainMenu then skips the Chase's BUSTED screen).</summary>
@@ -196,6 +218,7 @@ public class PoliceModeManager : MonoBehaviour
             SceneManager.LoadScene(mainMenuScene);
             return;
         }
+        if (GameState.IsPlaying && CameraKey() && Cam != null) Cam.NextView();
         if (RoundOver || !GameState.IsPlaying) return;
 
         if (!targetAnnounced && TargetReached) { targetAnnounced = true; targetReachedAt = Time.time; }
@@ -295,6 +318,19 @@ public class PoliceModeManager : MonoBehaviour
             NeonUI.Head(28, TextAnchor.MiddleLeft), TargetReached ? NeonUI.Green : NeonUI.Yellow);
         NeonUI.Outlined(new Rect(card.x + 18 * sc, card.y + 88 * sc, 270 * sc, 32 * sc), $"EXTRA CAUGHT:  {extra}",
             NeonUI.Head(24, TextAnchor.MiddleLeft), TargetReached ? NeonUI.Cyan : NeonUI.WithA(NeonUI.Cyan, 0.45f));
+
+        // Camera view button bottom-left (C key too), the same as the Chase.
+        if (Cam != null)
+        {
+            if (cameraIcon == null) cameraIcon = RaceHUD.BuildCameraIcon();
+            const float iconSize = 56f;
+            Rect icon = new Rect(28, Screen.height - iconSize - 52, iconSize, iconSize);
+            GUI.color = icon.Contains(Event.current.mousePosition) ? Color.white : new Color(1f, 1f, 1f, 0.8f);
+            GUI.DrawTexture(icon, cameraIcon);
+            GUI.color = Color.white;
+            if (GUI.Button(icon, GUIContent.none, GUIStyle.none)) Cam.NextView();
+            NeonUI.Outlined(new Rect(icon.x - 30, icon.yMax + 2, iconSize + 60, 22), Cam.CurrentViewName, NeonUI.Text(14, TextAnchor.UpperCenter), Color.white, 1f);
+        }
 
         // Speedometer bottom-right, the same as the Chase / Race / Knockout.
         float kmh = playerCar != null ? Mathf.Abs(playerCar.ForwardSpeed) * 3.6f : 0f;

@@ -20,7 +20,7 @@ public class RaceHUD : MonoBehaviour
     private Texture2D cameraIcon;
 
     /// <summary>Draws a simple white camera symbol (body, viewfinder bump, lens ring) into a texture.</summary>
-    private static Texture2D BuildCameraIcon()
+    public static Texture2D BuildCameraIcon()
     {
         const int s = 64;
         var tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };

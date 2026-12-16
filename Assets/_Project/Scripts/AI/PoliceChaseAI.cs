@@ -137,7 +137,7 @@ public class PoliceChaseAI : MonoBehaviour
         Vector3 lead = targetRb != null ? targetRb.linearVelocity * Mathf.Clamp(distance / 20f, 0f, 0.6f) : Vector3.zero;
         // Only drive straight at the player when nothing is in between. A wall/hedge between us
         // means: follow the road path around it instead of pushing into the wall forever.
-        bool closeRange = distance < Mathf.Max(directChaseDistance, 45f) && HasLineOfSight();
+        bool closeRange = distance < 15f || (distance < Mathf.Max(directChaseDistance, 60f) && HasLineOfSight());
         // Two kinds of police (by car): "rammers" drive straight into the player, "cutters" aim further
         // ahead to get in front and block. Without this they all matched the player's speed and
         // drove in a neat line next to them.
@@ -316,11 +316,14 @@ public class PoliceChaseAI : MonoBehaviour
 
     private bool HasLineOfSight()
     {
-        Vector3 from = transform.position + Vector3.up * 0.8f;
-        Vector3 to = target.position + Vector3.up * 0.8f;
+        // Cast at roof height (1.6 m): kerbs, low rails, hedges and road bumps used to "block the view",
+        // so the police never switched to ramming and kept following the road path with corner braking.
+        Vector3 from = transform.position + Vector3.up * 1.6f;
+        Vector3 to = target.position + Vector3.up * 1.6f;
         foreach (RaycastHit h in Physics.RaycastAll(from, (to - from).normalized, Vector3.Distance(from, to)))
         {
             if (h.collider.isTrigger || h.collider.transform.IsChildOf(transform) || h.collider.transform.IsChildOf(target)) continue;
+            if (h.normal.y > 0.5f) continue; // ground / ramps
             if (h.rigidbody != null) continue; // other cars (traffic) don't block the view of the player
             return false;
         }
@@ -339,7 +342,7 @@ public class PoliceChaseAI : MonoBehaviour
         float speed = Mathf.Max(car.ForwardSpeed, 0f);
         if (speed < 2f) return 0f;
         float length = Mathf.Clamp(6f + speed * 0.7f, 6f, 25f);
-        Vector3 origin = transform.position + Vector3.up * 0.7f + transform.forward * 2f;
+        Vector3 origin = transform.position + Vector3.up * 1.2f + transform.forward * 2f; // above kerbs and guard rails
 
         float centre = WhiskerHit(origin, transform.forward, length);
         float left = WhiskerHit(origin, Quaternion.Euler(0f, -30f, 0f) * transform.forward, length * 0.7f);
