@@ -377,6 +377,7 @@ public class PoliceChaseAI : MonoBehaviour
     private bool HasPath =>path != null && path.corners.Length >= 2;
 
     private float farTimer;
+    private static float lastAnyRespawn = -99f;
 
     /// <param name="anywhere">Waited too long: also accept spots the camera can see and partial road paths.</param>
     private bool TryRespawnBehindTarget(bool anywhere = false)
@@ -386,9 +387,14 @@ public class PoliceChaseAI : MonoBehaviour
         bool ahead = (GetInstanceID() & 1) == 0;
         Rigidbody prb = target.GetComponent<Rigidbody>();
         Vector3 travel = prb != null && prb.linearVelocity.sqrMagnitude > 25f ? prb.linearVelocity.normalized : target.forward;
-        foreach (float back in new[] { 40f, 30f, 55f, 70f, 25f })
+        // One police car respawns at a time (5 of them used to land on the same spot, on top of each
+        // other, then fly apart), each at its own random distance and lane.
+        if (Time.time - lastAnyRespawn < 1.2f) return false;
+        foreach (float baseBack in new[] { 40f, 30f, 55f, 70f, 25f, 45f })
         {
-            Vector3 guess = ahead ? target.position + travel * (back + 20f) : target.position - target.forward * back;
+            float back = baseBack + Random.Range(-8f, 8f);
+            Vector3 side = Vector3.Cross(Vector3.up, travel) * Random.Range(-4f, 4f);
+            Vector3 guess = (ahead ? target.position + travel * (back + 20f) : target.position - target.forward * back) + side;
             if (!NavMesh.SamplePosition(guess, out NavMeshHit hit, 15f, NavMesh.AllAreas)) continue;
 
             // Must be on the same road level as the player (not a rooftop or a plaza above/below)
@@ -407,9 +413,17 @@ public class PoliceChaseAI : MonoBehaviour
                 if (vp.z > 0f && vp.x > 0f && vp.x < 1f && vp.y > 0f && vp.y < 1f) continue;
             }
 
-            Rigidbody rb = GetComponent<Rigidbody>();
             Vector3 face = target.position - hit.position;
             face.y = 0f;
+            Quaternion faceRot = Quaternion.LookRotation(face.sqrMagnitude > 0.01f ? face : target.forward, Vector3.up);
+            // Real road only (no pavement, no building floor), room for the car, and no other police there.
+            if (!FleeingCarSpawner.IsOpenRoad(hit.position, faceRot)) continue;
+            bool crowded = false;
+            foreach (PoliceChaseAI other in FindObjectsByType<PoliceChaseAI>(FindObjectsSortMode.None))
+                if (other != this && (other.transform.position - hit.position).sqrMagnitude < 15f * 15f) { crowded = true; break; }
+            if (crowded) continue;
+            lastAnyRespawn = Time.time;
+            Rigidbody rb = GetComponent<Rigidbody>();
             rb.linearVelocity = Vector3.zero;
             rb.angularVelocity = Vector3.zero;
             rb.position = hit.position + Vector3.up * 1f;

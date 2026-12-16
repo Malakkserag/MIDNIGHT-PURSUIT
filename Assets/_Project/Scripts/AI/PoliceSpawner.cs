@@ -157,6 +157,10 @@ public class PoliceSpawner : MonoBehaviour
             Vector3 face = (path.corners.Length > 1 ? path.corners[1] : player.position) - hit.position; face.y = 0f;
             Quaternion rot = face.sqrMagnitude > 0.01f ? Quaternion.LookRotation(face.normalized) : police.transform.rotation;
             if (!FleeingCarSpawner.IsOpenRoad(hit.position, rot)) continue;
+            bool crowded = false;
+            foreach (PoliceChaseAI other in FindObjectsByType<PoliceChaseAI>(FindObjectsSortMode.None))
+                if (other.gameObject != police && (other.transform.position - hit.position).sqrMagnitude < 15f * 15f) { crowded = true; break; }
+            if (crowded) continue;
             Rigidbody rb = police.GetComponent<Rigidbody>();
             if (rb != null) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; rb.position = hit.position + Vector3.up * 0.6f; rb.rotation = rot; }
             police.transform.SetPositionAndRotation(hit.position + Vector3.up * 0.6f, rot);

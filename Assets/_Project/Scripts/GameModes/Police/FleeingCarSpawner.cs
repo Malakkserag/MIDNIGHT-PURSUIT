@@ -129,10 +129,47 @@ public class FleeingCarSpawner : MonoBehaviour
     /// </summary>
     public static bool IsOpenRoad(Vector3 p, Quaternion rot)
     {
+        if (!IsAsphalt(p)) return false; // not the sidewalk, a plaza or a building floor
         if (Physics.Raycast(p + Vector3.up * 2.5f, Vector3.up, 40f, ~0, QueryTriggerInteraction.Ignore)) return false;
         foreach (Collider c in Physics.OverlapBox(p + Vector3.up * 1.1f, new Vector3(1.3f, 0.7f, 2.6f), rot, ~0, QueryTriggerInteraction.Ignore))
             if (c.GetComponentInParent<SimpleCarController>() == null) return false;
         return true;
+    }
+
+    /// <summary>
+    /// True if the surface right under 'p' is road asphalt: the same rule the NavMesh baker uses
+    /// (material name starts with "asphalt", not the "square" paving). The NavMesh reaches a little onto
+    /// pavements and some floors, so this keeps cars on the real road.
+    /// </summary>
+    public static bool IsAsphalt(Vector3 p)
+    {
+        if (!Physics.Raycast(p + Vector3.up * 3f, Vector3.down, out RaycastHit hit, 6f, ~0, QueryTriggerInteraction.Ignore)) return false;
+        Renderer r = hit.collider.GetComponent<Renderer>();
+        if (r == null) r = hit.collider.GetComponentInParent<Renderer>();
+        if (r == null) return true; // a collider with no visible mesh: can't tell, don't block
+        Material[] mats = r.sharedMaterials;
+        int sub = -1;
+        if (hit.collider is MeshCollider mc && mc.sharedMesh != null && hit.triangleIndex >= 0 && mc.sharedMesh.isReadable)
+        {
+            Mesh m = mc.sharedMesh;
+            int tri = hit.triangleIndex, start = 0;
+            for (int i = 0; i < m.subMeshCount; i++)
+            {
+                int count = (int)m.GetIndexCount(i) / 3;
+                if (tri < start + count) { sub = i; break; }
+                start += count;
+            }
+        }
+        if (sub >= 0 && sub < mats.Length) return IsAsphaltMaterial(mats[sub]);
+        foreach (Material mat in mats) if (IsAsphaltMaterial(mat)) return true; // can't tell the sub-mesh: any asphalt
+        return false;
+    }
+
+    private static bool IsAsphaltMaterial(Material m)
+    {
+        if (m == null) return false;
+        string n = m.name.ToLowerInvariant();
+        return n.StartsWith("asphalt") && !n.Contains("square");
     }
 
     [Tooltip("Cars to arrest are kept at least this far apart (m).")]
